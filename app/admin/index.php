@@ -141,6 +141,29 @@ if (isset($entities[$s])) {
         redirect(admin_url($s));
     }
 
+    if ($s === 'pages') {
+        $pageMode = $row ? ($row['mode'] ?? 'builder') : ((($_GET['mode'] ?? 'text') === 'builder') ? 'builder' : 'text');
+        if ($pageMode === 'builder') $ent['fields'] = array_values(array_filter($ent['fields'], fn($f) => empty($f['text_only'])));
+        $ent['page_mode'] = $pageMode;
+    }
+
+    // Turn a written page into a designed (drag-and-drop) page
+    if ($s === 'pages' && $a === 'convert' && $post && $row && ($row['mode'] ?? 'builder') === 'text') {
+        csrf_check();
+        $mk = function (string $title, string $body): string {
+            $blocks = [new_block('heading', ['text' => $title, 'size' => 'xl'])];
+            if (trim($body) !== '') $blocks[] = new_block('text', ['body' => $body]);
+            return json_encode($blocks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        };
+        $upd = ['mode' => 'builder', 'blocks' => $mk((string)$row['title'], (string)$row['body'])];
+        if (trim((string)$row['body_en']) !== '' || trim((string)$row['title_en']) !== '') {
+            $upd['blocks_en'] = $mk((string)($row['title_en'] ?: $row['title']), (string)($row['body_en'] ?: $row['body']));
+        }
+        update_row('pages', $id, $upd);
+        flash('success', 'העמוד הועבר לבונה העמודים. מעכשיו עורכים אותו בגרירה.');
+        redirect(admin_url('pages', ['a' => 'builder', 'id' => $id]));
+    }
+
     if ($a === 'edit' || $a === 'new') {
         $errors = [];
         if ($post) {
@@ -160,8 +183,13 @@ if (isset($entities[$s])) {
                     update_rows('games', fn($r) => $r['id'] !== $id, ['featured' => 0]);
                 }
                 if ($s === 'pages' && !$row) {
-                    update_row('pages', $id, ['blocks' => json_encode([new_block('heading', ['text' => $data['title']]), new_block('text')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
-                    redirect(admin_url('pages', ['a' => 'builder', 'id' => $id]));
+                    if ($ent['page_mode'] === 'builder') {
+                        update_row('pages', $id, ['mode' => 'builder', 'blocks' => json_encode([new_block('heading', ['text' => $data['title'], 'size' => 'xl']), new_block('text', block_defaults_he('text'))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
+                        redirect(admin_url('pages', ['a' => 'builder', 'id' => $id]));
+                    }
+                    update_row('pages', $id, ['mode' => 'text']);
+                    flash('success', 'העמוד נוצר. אפשר להמשיך לכתוב, או לצפות בו באתר.');
+                    redirect(admin_url('pages', ['a' => 'edit', 'id' => $id]));
                 }
                 flash('success', 'נשמר בהצלחה.');
                 redirect(admin_url($s, ['a' => 'edit', 'id' => $id]));
@@ -282,6 +310,10 @@ case 'update':
         }
     }
     view_update($error);
+    break;
+
+case 'designer':
+    view_designer(rows('pages', fn($r) => ($r['mode'] ?? 'builder') === 'builder', 'is_home DESC, sort_order, id'));
     break;
 
 case 'design':

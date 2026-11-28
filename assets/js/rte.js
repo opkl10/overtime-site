@@ -241,6 +241,7 @@
     if (form) form.addEventListener('submit', function () { if (sourceMode) toggleSource(); sync(); });
     document.execCommand('defaultParagraphSeparator', false, 'p');
     if (opts.compact) wrap.classList.add('rte-compact');
+    if (ta.classList.contains('rte-tall')) wrap.classList.add('rte-tall');
     sync(true);
     return { wrap: wrap, area: ed, sync: sync };
   }

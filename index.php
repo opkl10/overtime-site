@@ -344,6 +344,11 @@ default:
     // Pages made with the page builder
     if ($slug === null) {
         $page = row('pages', fn($r) => $r['slug'] === $section && !$r['is_home'] && ($r['published'] || is_admin()));
+        if ($page && ($page['mode'] ?? 'builder') === 'text') {
+            render('textpage', ['page' => $page, 'nav' => $page['slug'],
+                'page_title' => tr($page, 'title'), 'page_description' => tr($page, 'meta_description') ?: excerpt(tr($page, 'body'))]);
+            break;
+        }
         if ($page) {
             render('page', ['page' => $page, 'blocks' => page_blocks($page), 'nav' => $page['slug'],
                 'page_title' => tr($page, 'title'), 'page_description' => tr($page, 'meta_description') ?: null]);

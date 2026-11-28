@@ -27,7 +27,7 @@ function view_builder(array $page, string $blang = 'en'): void
             'preview'  => admin_url('pages', ['a' => 'preview', 'id' => $page['id'], 'lang' => $blang]),
             'upload'   => admin_url('upload'),
             'view'     => url_for_lang($blang, $page['is_home'] ? '' : $page['slug']),
-            'back'     => admin_url('pages'),
+            'back'     => admin_url('designer'),
             'settings' => admin_url('pages', ['a' => 'edit', 'id' => $page['id']]),
             'base'     => BASE . '/',
         ],
@@ -46,7 +46,7 @@ function view_builder(array $page, string $blang = 'en'): void
 <div class="bd">
     <header class="bd-top">
         <div class="bd-top-start">
-            <a class="bd-icon-btn" href="<?= e(admin_url('pages')) ?>" title="חזרה לניהול" data-leave>→</a>
+            <a class="bd-icon-btn" href="<?= e(admin_url('designer')) ?>" title="חזרה לבונה העמודים" data-leave>→</a>
             <div class="bd-title"><strong><?= e($page['title']) ?></strong><span id="bd-status" class="bd-status">שמור</span></div>
         </div>
         <div class="bd-langs" role="group" aria-label="שפה">

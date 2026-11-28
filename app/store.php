@@ -39,6 +39,7 @@ function store_schema(string $c): array
             'title' => '', 'slug' => '', 'blocks' => '[]', 'meta_description' => '', 'is_home' => 0, 'in_nav' => 1, 'published' => 1,
             'sort_order' => 0, 'created_at' => '', 'updated_at' => '',
             'title_en' => '', 'meta_description_en' => '', 'blocks_en' => '',
+            'mode' => 'builder', 'body' => '', 'body_en' => '',   // mode: 'text' = written page, 'builder' = drag-and-drop
         ],
         'messages' => ['name' => '', 'email' => '', 'type' => 'general', 'subject' => '', 'body' => '', 'ip' => '', 'is_read' => 0, 'created_at' => ''],
         'subscribers' => ['email' => '', 'source' => '', 'created_at' => ''],
@@ -310,7 +311,7 @@ function translatable_fields(): array
         'posts' => ['title', 'excerpt', 'body'],
         'team'  => ['name', 'role', 'bio'],
         'jobs'  => ['title', 'department', 'location', 'summary', 'description'],
-        'pages' => ['title', 'meta_description', 'blocks'],
+        'pages' => ['title', 'meta_description', 'blocks', 'body'],
         'settings' => ['studio_name', 'tagline', 'meta_description', 'about', 'location', 'newsletter_text', 'press_description', 'footer_text'],
     ];
 }
