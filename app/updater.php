@@ -75,7 +75,6 @@ function http_fetch(string $url, int $maxBytes)
         $ok = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $err = curl_error($ch);
-        curl_close($ch);
         if (strlen($body) > $maxBytes) throw new RuntimeException('Download too large.');
         if ($ok === false || $code !== 200) throw new RuntimeException('Download failed (' . ($code ?: $err) . ').');
         return $body;
