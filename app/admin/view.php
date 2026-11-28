@@ -511,7 +511,7 @@ function view_update(string $error): void
     admin_foot();
 }
 
-function view_page_content(array $page, string $lang, array $blocks, array $defs, array $values, array $errors): void
+function view_page_content(array $page, string $lang, array $items, array $defs, array $values, array $errors): void
 {
     admin_head('עריכת תוכן: ' . $page['title'], 'pages');
     $types = block_types();
@@ -533,15 +533,18 @@ function view_page_content(array $page, string $lang, array $blocks, array $defs
     <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
     <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('pages', ['a' => 'content', 'id' => $page['id'], 'lang' => $lang])) ?>" class="edit-form content-form">
         <?= csrf_field() ?>
-        <?php foreach ($blocks as $i => $b): $t = $types[$b['type']]; ?>
-            <fieldset class="card content-block">
-                <legend><span class="cb-num"><?= $i + 1 ?></span> <?= e($t['icon'] . ' ' . $t['label']) ?></legend>
+        <?php $num = 0; foreach ($items as $i => [$path, $b]): $t = $types[$b['type']]; $nested = count($path) > 1; if (!$nested) $num++; ?>
+            <?php if ($b['type'] === 'columns'): ?>
+                <div class="content-cols-head"><span class="cb-num"><?= $num ?></span> <?= e($t['icon']) ?> <strong><?= e($t['label']) ?></strong> <span class="muted small">(<?= count($b['data']['cols'] ?? []) ?> עמודות)</span></div>
+                <?php continue; endif; ?>
+            <fieldset class="card content-block<?= $nested ? ' nested' : '' ?>">
+                <legend><?php if ($nested): ?><span class="pill">עמודה <?= $path[1] + 1 ?></span><?php else: ?><span class="cb-num"><?= $num ?></span><?php endif; ?> <?= e($t['icon'] . ' ' . $t['label']) ?></legend>
                 <?php if (empty($defs[$i])): ?>
                     <p class="muted small">רכיב אוטומטי: מציג תוכן מהפאנל (משחקים, חדשות, צוות וכו'), אין כאן טקסט לעריכה.</p>
                 <?php else: foreach ($defs[$i] as $d) render_field($d, $values[$d['name']] ?? '', $errors[$d['name']] ?? null); endif; ?>
             </fieldset>
         <?php endforeach; ?>
-        <?php if (!$blocks): ?><p class="muted">העמוד ריק. הוסיפו רכיבים בבונה העמודים.</p><?php endif; ?>
+        <?php if (!$items): ?><p class="muted">העמוד ריק. הוסיפו רכיבים בבונה העמודים.</p><?php endif; ?>
         <div class="form-actions sticky"><button class="btn btn-primary">שמירת התוכן</button>
             <a class="btn" href="<?= e(admin_url('pages')) ?>">חזרה לעמודים</a></div>
     </form>

@@ -155,9 +155,10 @@ if (isset($entities[$s])) {
         $defs = [];
         $values = [];
         $orig = [];
-        foreach ($blocks as $i => $b) {
+        $items = flatten_blocks($blocks);   // includes blocks inside columns
+        foreach ($items as $i => [$path, $b]) {
             foreach (block_content_fields($b['type']) as $f) {
-                $name = 'c' . $i . '__' . $f['name'];
+                $name = 'c' . implode('_', $path) . '__' . $f['name'];
                 $type = $f['type'] === 'url' ? 'urltext' : ($f['type'] === 'markdown' ? 'richtext' : $f['type']);
                 $defs[$i][] = ['name' => $name, 'type' => $type, 'label' => $f['label'], 'help' => $f['help'] ?? '',
                     'dir' => $clang === 'en' ? 'ltr' : 'rtl', 'field' => $f['name']];
@@ -175,11 +176,13 @@ if (isset($entities[$s])) {
             [$data, $errors] = collect_fields($flat, $values, null, null);
             if (!$errors) {
                 foreach ($defs as $i => $list) {
+                    $path = $items[$i][0];
                     foreach ($list as $d) {
                         $v = $data[$d['name']];
                         // untouched default title: keep the original (translated automatically per language)
                         if ($values[$d['name']] === $v && ($orig[$d['name']] ?? null) !== $v && is_string($orig[$d['name']] ?? null)) $v = $orig[$d['name']];
-                        $blocks[$i]['data'][$d['field']] = $v;
+                        if (count($path) === 1) $blocks[$path[0]]['data'][$d['field']] = $v;
+                        else $blocks[$path[0]]['data']['cols'][$path[1]][$path[2]]['data'][$d['field']] = $v;
                     }
                 }
                 $blocks = sanitize_blocks($blocks);
@@ -189,7 +192,7 @@ if (isset($entities[$s])) {
             }
             $values = array_merge($values, $data);
         }
-        view_page_content($row, $clang, $blocks, $defs, $values, $errors);
+        view_page_content($row, $clang, $items, $defs, $values, $errors);
         exit;
     }
 

@@ -1,29 +1,32 @@
 <?php
 // Renders page-builder blocks to HTML. Every value is escaped here.
 
-function render_blocks(array $blocks, bool $preview = false): string
+function render_blocks(array $blocks, bool $preview = false, bool $top = true): string
 {
+    $GLOBALS['__blk_preview'] = $preview;
     $html = '';
     $types = block_types();
     foreach ($blocks as $i => $b) {
         $type = $b['type'] ?? '';
         if (!isset($types[$type])) continue;
         $d = array_merge(block_defaults($type), is_array($b['data'] ?? null) ? $b['data'] : []);
+        $d['__id'] = (string)($b['id'] ?? '');
         $fn = 'blk_' . $type;
         $inner = function_exists($fn) ? $fn($d) : '';
         if ($inner === '' && !$preview) continue;
         if ($inner === '') {
             $inner = '<div class="blk-empty">' . e($types[$type]['label']) . ': אין עדיין תוכן להצגה</div>';
         }
-        $html .= blk_wrap($type, $d, $inner, $preview ? $i : null, $types[$type]['label']);
+        $html .= blk_wrap($type, $d, $inner, $preview ? $d['__id'] : null, $types[$type]['label'], $top);
     }
+    if (!$top) return $html;
     if ($preview && !$blocks) {
         $html = '<div class="blk-page-empty" data-empty="1"><div><strong>העמוד ריק</strong><br>גררו רכיבים מהחלונית לכאן</div></div>';
     }
     return $html;
 }
 
-function blk_wrap(string $type, array $d, string $inner, ?int $index, string $label): string
+function blk_wrap(string $type, array $d, string $inner, ?string $bid, string $label, bool $top = true): string
 {
     $cls = ['blk', 'blk-' . $type, 'pt-' . $d['pad_top'], 'pb-' . $d['pad_bottom'], 'w-' . $d['width'], 'bg-' . $d['bg'], 'tc-' . $d['text_color']];
     if ($d['hide_mobile']) $cls[] = 'hide-m';
@@ -39,7 +42,7 @@ function blk_wrap(string $type, array $d, string $inner, ?int $index, string $la
     if ($style) $attrs .= ' style="' . e(implode(';', $style)) . '"';
     $anchor = preg_replace('/[^A-Za-z0-9_-]/', '', (string)$d['anchor']);
     if ($anchor !== '') $attrs .= ' id="' . e($anchor) . '"';
-    if ($index !== null) $attrs .= ' data-bi="' . $index . '" data-bl="' . e($label) . '"';
+    if ($bid !== null) $attrs .= ' data-bid="' . e($bid) . '" data-bl="' . e($label) . '"' . ($top ? ' data-top="1"' : '');
     $isBleed = in_array($type, ['hero', 'game_hero'], true);
     return '<section' . $attrs . '>' . ($isBleed ? $inner : '<div class="blk-in">' . $inner . '</div>') . '</section>' . "\n";
 }
@@ -56,6 +59,26 @@ function blk_btns(array $btns, string $size = 'm'): string
 }
 
 /* ---------- Basic blocks ---------- */
+
+function blk_columns(array $d): string
+{
+    $preview = !empty($GLOBALS['__blk_preview']);
+    $cols = is_array($d['cols'] ?? null) ? $d['cols'] : [];
+    $n = max(2, min(4, (int)$d['count']));
+    $cls = 'blk-cols n-' . $n . ' r-' . e($d['ratio']) . ' g-' . e($d['gap']) . ' va-' . e($d['valign']) . ($d['stack'] ? ' stack' : '');
+    $h = '<div class="' . $cls . '">';
+    $any = false;
+    for ($c = 0; $c < $n; $c++) {
+        $kids = is_array($cols[$c] ?? null) ? $cols[$c] : [];
+        $inner = render_blocks($kids, $preview, false);
+        $GLOBALS['__blk_preview'] = $preview;
+        if ($inner !== '') $any = true;
+        $h .= '<div class="blk-col"' . ($preview ? ' data-col="' . e($d['__id']) . ':' . $c . '"' : '') . '>' . $inner
+            . ($preview && !$kids ? '<div class="blk-col-empty">גררו רכיבים לעמודה ' . ($c + 1) . '</div>' : '') . '</div>';
+    }
+    $h .= '</div>';
+    return ($any || $preview) ? $h : '';
+}
 
 function blk_heading(array $d): string
 {

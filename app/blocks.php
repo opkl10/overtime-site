@@ -68,6 +68,13 @@ function block_types(): array
             bf('height', 'select', 'גובה', ['options' => ['s' => 'נמוך', 'm' => 'בינוני', 'l' => 'גבוה', 'screen' => 'מסך מלא'], 'default' => 'm']),
             $align,
         ]],
+        'columns' => ['label' => 'עמודות', 'icon' => '▥', 'group' => 'basic', 'fields' => [
+            bf('count', 'select', 'מספר עמודות', ['options' => ['2' => '2', '3' => '3', '4' => '4'], 'default' => '2']),
+            bf('ratio', 'select', 'רוחב העמודות', ['options' => ['equal' => 'שוות', 'wide-start' => 'הראשונה רחבה יותר', 'wide-end' => 'האחרונה רחבה יותר'], 'default' => 'equal', 'help' => 'ההבדל ברוחב חל על 2 עמודות']),
+            bf('gap', 'select', 'רווח בין העמודות', ['options' => ['s' => 'קטן', 'm' => 'בינוני', 'l' => 'גדול'], 'default' => 'm']),
+            bf('valign', 'select', 'יישור אנכי', ['options' => ['top' => 'למעלה', 'center' => 'למרכז'], 'default' => 'top']),
+            bf('stack', 'bool', 'בנייד: עמודה מתחת לעמודה', ['default' => true]),
+        ]],
         'features' => ['label' => 'כרטיסים', 'icon' => '▦', 'group' => 'basic', 'fields' => [
             bf('title', 'text', 'כותרת', ['default' => '']),
             bf('items', 'textarea', 'כרטיסים', ['help' => 'שורה לכל כרטיס: כותרת | טקסט', 'rows' => 6, 'default' => "Atmosphere | Hand-crafted worlds full of detail.\nStory | Narrative that reacts to your choices.\nSound | Audio design that keeps you on edge."]),
@@ -181,6 +188,19 @@ function block_defaults(string $type): array
     return array_merge($d, block_style_defaults($type));
 }
 
+/** All blocks of a page including those inside columns: [[path], block]. path = [i] or [i, column, j]. */
+function flatten_blocks(array $blocks): array
+{
+    $out = [];
+    foreach ($blocks as $i => $b) {
+        $out[] = [[$i], $b];
+        if (($b['type'] ?? '') === 'columns') {
+            foreach ($b['data']['cols'] ?? [] as $c => $kids) foreach ($kids as $j => $k) $out[] = [[$i, $c, $j], $k];
+        }
+    }
+    return $out;
+}
+
 /** The content fields of a block type: texts, links and images (not layout options). */
 function block_content_fields(string $type): array
 {
@@ -216,7 +236,10 @@ function new_block(string $type, array $data = []): array
 
 /* ---------------- Validation ---------------- */
 
-function sanitize_blocks($raw): array
+/** Blocks that can't go inside columns. */
+const NO_NEST = ['columns', 'hero', 'game_hero'];
+
+function sanitize_blocks($raw, int $depth = 0): array
 {
     if (!is_array($raw)) return [];
     $types = block_types();
@@ -224,11 +247,22 @@ function sanitize_blocks($raw): array
     foreach (array_slice($raw, 0, 150) as $b) {
         if (!is_array($b) || !is_string($b['type'] ?? null) || !isset($types[$b['type']])) continue;
         $type = $b['type'];
+        if ($depth > 0 && in_array($type, NO_NEST, true)) continue;
         $in = is_array($b['data'] ?? null) ? $b['data'] : [];
         $defaults = block_defaults($type);
         $data = [];
         foreach (array_merge($types[$type]['fields'], block_style_fields()) as $f) {
             $data[$f['name']] = sanitize_block_value($f, array_key_exists($f['name'], $in) ? $in[$f['name']] : $defaults[$f['name']], $defaults[$f['name']]);
+        }
+        if ($type === 'columns') {
+            // Each column is a list of blocks. Changing the count never loses content:
+            // extra columns are merged into the last one.
+            $n = max(2, min(4, (int)$data['count']));
+            $cols = is_array($in['cols'] ?? null) ? array_values($in['cols']) : [];
+            $cols = array_map(fn($c) => is_array($c) ? sanitize_blocks($c, $depth + 1) : [], $cols);
+            for ($c = $n; $c < count($cols); $c++) $cols[$n - 1] = array_merge($cols[$n - 1] ?? [], $cols[$c]);
+            $cols = array_slice(array_pad($cols, $n, []), 0, $n);
+            $data['cols'] = $cols;
         }
         $id = preg_replace('/[^a-z0-9]/i', '', (string)($b['id'] ?? ''));
         $out[] = ['id' => $id !== '' ? substr($id, 0, 20) : bin2hex(random_bytes(5)), 'type' => $type, 'data' => $data];

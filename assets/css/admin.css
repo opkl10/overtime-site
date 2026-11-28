@@ -210,3 +210,5 @@ textarea.md { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 .rte-area mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; }
 .rte-area a.btn { display: inline-block; background: var(--accent); color: #fff; padding: .5em 1.1em; border-radius: 8px; text-decoration: none; }
 .rte-area p.lead { font-size: 1.25em; }
+.content-block.nested { margin-inline-start: 2rem; border-inline-start: 3px solid color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.content-cols-head { display: flex; align-items: center; gap: .5rem; margin: 1.4rem 0 .6rem; font-size: 1.05rem; }

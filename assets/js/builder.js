@@ -18,8 +18,45 @@
   /* ---------------- helpers ---------------- */
   function uid() { return Math.random().toString(36).slice(2, 12); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function idx(id) { for (var i = 0; i < state.blocks.length; i++) if (state.blocks[i].id === id) return i; return -1; }
-  function cur() { var i = idx(state.sel); return i < 0 ? null : state.blocks[i]; }
+  var NO_NEST = { columns: 1, hero: 1, game_hero: 1 };   // can't go inside columns
+
+  /** Visit every block, including those inside columns. */
+  function walk(fn) {
+    state.blocks.forEach(function (b, i) {
+      fn(b, state.blocks, i, null, null);
+      if (b.type === 'columns' && b.data.cols) b.data.cols.forEach(function (col, c) {
+        col.forEach(function (k, j) { fn(k, col, j, b, c); });
+      });
+    });
+  }
+  /** Where a block lives: {block, arr (its list), i, parent (columns block or null), col} */
+  function locate(id) {
+    var r = null;
+    if (!id) return null;
+    walk(function (b, arr, i, parent, c) { if (!r && b.id === id) r = { block: b, arr: arr, i: i, parent: parent, col: c }; });
+    return r;
+  }
+  function cur() { var l = locate(state.sel); return l ? l.block : null; }
+  function freshIds(b) {
+    b.id = uid();
+    if (b.type === 'columns' && b.data.cols) b.data.cols.forEach(function (col) { col.forEach(freshIds); });
+    return b;
+  }
+  function makeBlock(type) {
+    var b = { id: uid(), type: type, data: clone(C.types[type].defaults) };
+    if (type === 'columns') {
+      var n = +b.data.count || 2;
+      b.data.cols = [];
+      for (var c = 0; c < n; c++) b.data.cols.push([{ id: uid(), type: 'text', data: clone(C.types.text.defaults) }]);
+    }
+    return b;
+  }
+  function normalizeCols(b) {
+    var n = Math.max(2, Math.min(4, +b.data.count || 2));
+    b.data.cols = b.data.cols || [];
+    while (b.data.cols.length < n) b.data.cols.push([]);
+    while (b.data.cols.length > n) { var extra = b.data.cols.pop(); b.data.cols[b.data.cols.length - 1] = b.data.cols[b.data.cols.length - 1].concat(extra); }
+  }
   function h(tag, attrs, kids) {
     var n = document.createElement(tag);
     if (attrs) Object.keys(attrs).forEach(function (k) {
@@ -41,6 +78,7 @@
     var d = b.data || {};
     var s = d.title || d.text || d.eyebrow || '';
     if (!s && d.body) s = String(d.body).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/[#*_\[\]()>`-]/g, '').replace(/\s+/g, ' ').trim();
+    if (b.type === 'columns') s = (d.cols ? d.cols.length : d.count) + ' עמודות';
     if (!s && b.type === 'game_hero' || !s && b.type === 'game_media') {
       var g = C.games.filter(function (x) { return x.value === (d.game || ''); })[0];
       s = g ? g.label : '';
@@ -81,45 +119,54 @@
     var s = $('#bd-status'); s.textContent = 'שינויים לא שמורים'; s.className = 'bd-status dirty';
   }
   function afterStructural() {
-    if (state.sel && idx(state.sel) < 0) state.sel = null;
+    if (state.sel && !locate(state.sel)) state.sel = null;
     updateHistBtns(); markDirty(); renderLayers(); renderEditor(); refresh(true);
   }
-  function addBlock(type, at) {
+  /** target = {arr, i}: the list to insert into and the position. Default: after the selected block. */
+  function addBlock(type, target) {
     if (!C.types[type]) return;
+    if (!target) {
+      var l = locate(state.sel);
+      if (l && l.parent && NO_NEST[type]) target = { arr: state.blocks, i: locate(l.parent.id).i + 1 };
+      else if (l) target = { arr: l.arr, i: l.i + 1 };
+      else target = { arr: state.blocks, i: state.blocks.length };
+    }
+    if (target.arr !== state.blocks && NO_NEST[type]) { toast('את הרכיב הזה אי אפשר לשים בתוך עמודות', true); return; }
     checkpoint();
-    var b = { id: uid(), type: type, data: clone(C.types[type].defaults) };
-    if (at == null) { var si = idx(state.sel); at = si >= 0 ? si + 1 : state.blocks.length; }
-    state.blocks.splice(at, 0, b);
+    var b = makeBlock(type);
+    target.arr.splice(target.i, 0, b);
     state.sel = b.id; state.etab = 'content';
     afterStructural();
     pendingScroll = b.id;
   }
-  function moveBlock(id, to) {
-    var from = idx(id);
-    if (from < 0) return;
-    if (to > from) to--;
-    if (to === from) return;
+  function moveBlock(id, target) {
+    var l = locate(id);
+    if (!l) return;
+    if (target.arr !== state.blocks && NO_NEST[l.block.type]) { toast('את הרכיב הזה אי אפשר לשים בתוך עמודות', true); return; }
+    var to = target.i;
+    if (target.arr === l.arr) { if (to > l.i) to--; if (to === l.i) return; }
     checkpoint();
-    var b = state.blocks.splice(from, 1)[0];
-    state.blocks.splice(to, 0, b);
+    l.arr.splice(l.i, 1);
+    target.arr.splice(to, 0, l.block);
     afterStructural();
   }
   function moveBy(id, delta) {
-    var i = idx(id), j = i + delta;
-    if (i < 0 || j < 0 || j >= state.blocks.length) return;
-    moveBlock(id, delta > 0 ? j + 1 : j);
+    var l = locate(id); if (!l) return;
+    var j = l.i + delta;
+    if (j < 0 || j >= l.arr.length) return;
+    moveBlock(id, { arr: l.arr, i: delta > 0 ? j + 1 : j });
   }
   function dupBlock(id) {
-    var i = idx(id); if (i < 0) return;
+    var l = locate(id); if (!l) return;
     checkpoint();
-    var b = clone(state.blocks[i]); b.id = uid();
-    state.blocks.splice(i + 1, 0, b); state.sel = b.id;
+    var b = freshIds(clone(l.block));
+    l.arr.splice(l.i + 1, 0, b); state.sel = b.id;
     afterStructural();
   }
   function delBlock(id) {
-    var i = idx(id); if (i < 0) return;
+    var l = locate(id); if (!l) return;
     checkpoint();
-    state.blocks.splice(i, 1);
+    l.arr.splice(l.i, 1);
     if (state.sel === id) state.sel = null;
     afterStructural();
     toast('הרכיב נמחק. אפשר לבטל עם ↶');
@@ -128,6 +175,7 @@
     var b = cur(); if (!b) return;
     checkpoint(coalesce);
     b.data[name] = value;
+    if (b.type === 'columns' && name === 'count') { normalizeCols(b); renderLayers(); }
     markDirty(); refresh(); renderLayerLabels();
   }
   function select(id, scroll) {
@@ -169,15 +217,17 @@
   }
 
   var FRAME_CSS =
-    '[data-bi]{cursor:pointer;scroll-margin-top:90px}' +
-    '[data-bi]:hover{outline:2px dashed ' + 'var(--accent)' + ';outline-offset:-2px}' +
-    '[data-bi].bd-sel{outline:2px solid var(--accent);outline-offset:-2px}' +
-    '[data-bi]:hover>.bd-lbl,[data-bi].bd-sel>.bd-lbl{display:block}' +
+    '[data-bid]{cursor:pointer;scroll-margin-top:90px}' +
+    '[data-bid]:hover{outline:2px dashed var(--accent);outline-offset:-2px}' +
+    '[data-bid] [data-bid]:hover{outline-style:dotted}' +
+    '[data-bid].bd-sel{outline:2px solid var(--accent)!important;outline-offset:-2px}' +
+    '[data-bid]:hover>.bd-lbl,[data-bid].bd-sel>.bd-lbl{display:block}' +
+    '[data-col]{position:relative;min-height:60px;border-radius:8px;outline:1px dashed color-mix(in srgb,var(--text) 18%,transparent);outline-offset:4px}' +
     '.bd-lbl{display:none;position:absolute;top:0;left:0;z-index:60;background:var(--accent);color:#fff;font:600 12px/1 system-ui;padding:5px 8px;border-radius:0 0 6px 0;pointer-events:none;direction:rtl}' +
     '.bd-tb{position:absolute;top:0;right:0;z-index:61;display:flex;gap:2px;background:var(--accent);border-radius:0 0 0 8px;padding:3px}' +
     '.bd-tb button{all:unset;cursor:pointer;color:#fff;font:600 14px/1 system-ui;width:28px;height:26px;display:grid;place-items:center;border-radius:5px}' +
     '.bd-tb button:hover{background:rgba(0,0,0,.25)}' +
-    '.bd-drop{position:absolute;left:12px;right:12px;height:4px;margin-top:-2px;background:var(--accent);border-radius:4px;z-index:99;pointer-events:none;box-shadow:0 0 0 3px rgba(255,255,255,.35)}' +
+    '.bd-drop{position:absolute;height:4px;margin-top:-2px;background:var(--accent);border-radius:4px;z-index:99;pointer-events:none;box-shadow:0 0 0 3px rgba(255,255,255,.35)}' +
     '.bd-drop::before{content:"שחררו כאן";position:absolute;left:50%;top:-12px;transform:translateX(-50%);background:var(--accent);color:#fff;font:600 12px/1 system-ui;padding:5px 10px;border-radius:99px;direction:rtl}' +
     '@media (min-width:761px){.hide-d{display:block!important;opacity:.35}}' +
     '@media (max-width:760px){.hide-m{display:block!important;opacity:.35}}' +
@@ -187,7 +237,7 @@
   function setupFrame(doc) {
     var st = doc.createElement('style'); st.textContent = FRAME_CSS; doc.head.appendChild(st);
 
-    $$('[data-bi]', doc).forEach(function (sec) {
+    $$('[data-bid]', doc).forEach(function (sec) {
       sec.setAttribute('draggable', 'true');
       var lbl = doc.createElement('div'); lbl.className = 'bd-lbl'; lbl.textContent = sec.getAttribute('data-bl');
       sec.appendChild(lbl);
@@ -197,27 +247,29 @@
     doc.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
       var act = e.target.closest && e.target.closest('[data-act]');
-      var sec = e.target.closest && e.target.closest('[data-bi]');
+      var sec = e.target.closest && e.target.closest('[data-bid]');
       if (act && sec) {
-        var id = state.blocks[+sec.dataset.bi].id;
+        var id = sec.dataset.bid;
         var a = act.dataset.act;
         if (a === 'up') moveBy(id, -1);
         if (a === 'down') moveBy(id, 1);
         if (a === 'dup') dupBlock(id);
         if (a === 'del') delBlock(id);
+        if (a === 'parent') { var l = locate(id); if (l && l.parent) select(l.parent.id, false); }
         return;
       }
-      if (sec) select(state.blocks[+sec.dataset.bi].id, false);
+      if (sec) select(sec.dataset.bid, false);
       else select(null);
     }, true);
     doc.addEventListener('submit', function (e) { e.preventDefault(); }, true);
     doc.addEventListener('keydown', onKey);
 
-    // Drag existing blocks inside the preview
+    // Drag existing blocks inside the preview (also into and out of columns)
     doc.addEventListener('dragstart', function (e) {
-      var sec = e.target.closest && e.target.closest('[data-bi]');
+      var sec = e.target.closest && e.target.closest('[data-bid]');
       if (!sec) return;
-      drag = { kind: 'move', id: state.blocks[+sec.dataset.bi].id };
+      e.stopPropagation();
+      drag = { kind: 'move', id: sec.dataset.bid };
       e.dataTransfer.effectAllowed = 'move';
       try { e.dataTransfer.setData('text/plain', 'move'); } catch (x) {}
     });
@@ -225,49 +277,78 @@
       if (!drag) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = drag.kind === 'new' ? 'copy' : 'move';
-      showLine(doc, frameIndex(doc, e.clientY));
+      showLine(doc, dropTarget(doc, e));
     });
     doc.addEventListener('dragleave', function (e) { if (!e.relatedTarget) hideLine(doc); });
     doc.addEventListener('drop', function (e) {
       if (!drag) return;
       e.preventDefault();
-      var i = frameIndex(doc, e.clientY);
-      hideLine(doc); applyDrop(i);
+      var t = dropTarget(doc, e);
+      hideLine(doc); applyDrop(t);
     });
     doc.addEventListener('dragend', function () { hideLine(doc); drag = null; });
   }
 
-  function visibleSections(doc) {
-    return $$('[data-bi]', doc).filter(function (s) { return s.getBoundingClientRect().height > 0; });
-  }
-  function frameIndex(doc, y) {
-    var secs = visibleSections(doc);
-    for (var i = 0; i < secs.length; i++) {
-      var r = secs[i].getBoundingClientRect();
-      if (y < r.top + r.height / 2) return +secs[i].dataset.bi;
+  function visible(el) { return el.getBoundingClientRect().height > 0; }
+  function draggedType() { if (!drag) return null; if (drag.kind === 'new') return drag.type; var l = locate(drag.id); return l ? l.block.type : null; }
+
+  /** Where a drop at the pointer would go: {arr, i, colEl?} */
+  function dropTarget(doc, e) {
+    var el = doc.elementFromPoint(e.clientX, e.clientY);
+    var colEl = el && el.closest ? el.closest('[data-col]') : null;
+    var dt = draggedType();
+    if (colEl && !NO_NEST[dt]) {
+      var parts = colEl.dataset.col.split(':');
+      var l = locate(parts[0]);
+      // don't drop a block into itself
+      if (l && l.block.data.cols && !(drag.kind === 'move' && drag.id === parts[0])) {
+        var arr = l.block.data.cols[+parts[1]];
+        var kids = Array.prototype.filter.call(colEl.children, function (n) { return n.dataset && n.dataset.bid && visible(n); });
+        for (var k = 0; k < kids.length; k++) {
+          var r = kids[k].getBoundingClientRect();
+          if (e.clientY < r.top + r.height / 2) {
+            var at = -1;
+            arr.forEach(function (b, j) { if (b.id === kids[k].dataset.bid) at = j; });
+            return { arr: arr, i: at < 0 ? arr.length : at, colEl: colEl };
+          }
+        }
+        return { arr: arr, i: arr.length, colEl: colEl };
+      }
     }
-    return state.blocks.length;
+    var secs = $$('[data-top]', doc).filter(visible);
+    for (var s2 = 0; s2 < secs.length; s2++) {
+      var rr = secs[s2].getBoundingClientRect();
+      if (e.clientY < rr.top + rr.height / 2) {
+        var top = locate(secs[s2].dataset.bid);
+        return { arr: state.blocks, i: top ? top.i : state.blocks.length };
+      }
+    }
+    return { arr: state.blocks, i: state.blocks.length };
   }
-  function showLine(doc, i) {
+  function showLine(doc, t) {
     var line = doc.querySelector('.bd-drop');
     if (!line) { line = doc.createElement('div'); line.className = 'bd-drop'; doc.body.appendChild(line); }
-    var win = doc.defaultView, top;
-    var target = doc.querySelector('[data-bi="' + i + '"]');
-    if (target && target.getBoundingClientRect().height > 0) top = target.getBoundingClientRect().top;
+    var win = doc.defaultView, top, left, width;
+    var box = t.colEl ? t.colEl.getBoundingClientRect() : { left: 12, width: doc.documentElement.clientWidth - 24 };
+    left = box.left; width = box.width;
+    var next = t.arr[t.i] && doc.querySelector('[data-bid="' + t.arr[t.i].id + '"]');
+    if (next && visible(next)) top = next.getBoundingClientRect().top;
     else {
-      var secs = visibleSections(doc), empty = doc.querySelector('[data-empty]');
-      if (secs.length) top = secs[secs.length - 1].getBoundingClientRect().bottom;
-      else if (empty) top = empty.getBoundingClientRect().top + 40;
-      else top = 80;
+      var last = t.arr.length && doc.querySelector('[data-bid="' + t.arr[t.arr.length - 1].id + '"]');
+      if (last && visible(last)) top = last.getBoundingClientRect().bottom;
+      else if (t.colEl) top = t.colEl.getBoundingClientRect().top + t.colEl.getBoundingClientRect().height / 2;
+      else { var empty = doc.querySelector('[data-empty]'); top = empty ? empty.getBoundingClientRect().top + 40 : 80; }
     }
     line.style.top = (top + win.scrollY) + 'px';
+    line.style.left = (left + win.scrollX) + 'px';
+    line.style.width = width + 'px';
   }
   function hideLine(doc) { var l = doc.querySelector('.bd-drop'); if (l) l.remove(); }
-  function applyDrop(i) {
+  function applyDrop(t) {
     var d = drag; drag = null;
-    if (!d) return;
-    if (d.kind === 'new') addBlock(d.type, i);
-    else moveBlock(d.id, i);
+    if (!d || !t) return;
+    if (d.kind === 'new') addBlock(d.type, t);
+    else moveBlock(d.id, t);
   }
 
   function markSelInFrame(scroll) {
@@ -275,14 +356,15 @@
     if (!doc || !doc.body) return;
     $$('.bd-sel', doc).forEach(function (s) { s.classList.remove('bd-sel'); });
     $$('.bd-tb', doc).forEach(function (t) { t.remove(); });
-    var i = idx(state.sel);
-    if (i < 0) return;
-    var sec = doc.querySelector('[data-bi="' + i + '"]');
+    var l = locate(state.sel);
+    if (!l) return;
+    var sec = doc.querySelector('[data-bid="' + state.sel + '"]');
     if (!sec) return;
     sec.classList.add('bd-sel');
     var tb = doc.createElement('div');
     tb.className = 'bd-tb';
-    tb.innerHTML = '<button data-act="up" title="למעלה">↑</button><button data-act="down" title="למטה">↓</button>' +
+    tb.innerHTML = (l.parent ? '<button data-act="parent" title="בחירת העמודות">▥</button>' : '') +
+      '<button data-act="up" title="למעלה">↑</button><button data-act="down" title="למטה">↓</button>' +
       '<button data-act="dup" title="שכפול">⧉</button><button data-act="del" title="מחיקה">✕</button>';
     sec.appendChild(tb);
     if (scroll) sec.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -315,35 +397,41 @@
   }
 
   /* ---------------- panel: layers ---------------- */
+  function layerLi(b, nested) {
+    var t = C.types[b.type];
+    return h('li', {
+      class: 'bd-layer' + (nested ? ' nested' : '') + (b.id === state.sel ? ' active' : ''), draggable: nested ? 'false' : 'true', 'data-id': b.id,
+      onclick: function (e) { if (!e.target.closest('button')) select(b.id, true); },
+      ondragstart: function (e) { drag = { kind: 'move', id: b.id }; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'move'); } catch (x) {} },
+      ondragend: function () { drag = null; clearLayerDrop(); }
+    }, [
+      h('span', { class: 'bd-handle', text: nested ? '↳' : '⠿' }),
+      h('span', { class: 'bd-layer-icon', text: t.icon }),
+      h('span', { class: 'bd-layer-text' }, [h('strong', { text: t.label }), h('small', { class: 'bd-sum', text: blockSummary(b) })]),
+      h('button', { class: 'bd-mini', title: 'שכפול', text: '⧉', onclick: function () { dupBlock(b.id); } }),
+      h('button', { class: 'bd-mini bd-danger', title: 'מחיקה', text: '✕', onclick: function () { delBlock(b.id); } })
+    ]);
+  }
   function renderLayers() {
     var ol = $('#bd-layers');
     ol.innerHTML = '';
     if (!state.blocks.length) ol.appendChild(h('li', { class: 'bd-layer-empty', text: 'העמוד ריק. הוסיפו רכיבים מהלשונית "רכיבים".' }));
-    state.blocks.forEach(function (b, i) {
-      var t = C.types[b.type];
-      var li = h('li', {
-        class: 'bd-layer' + (b.id === state.sel ? ' active' : ''), draggable: 'true', 'data-i': i,
-        onclick: function (e) { if (!e.target.closest('button')) select(b.id, true); },
-        ondragstart: function (e) { drag = { kind: 'move', id: b.id }; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'move'); } catch (x) {} },
-        ondragend: function () { drag = null; clearLayerDrop(); }
-      }, [
-        h('span', { class: 'bd-handle', text: '⠿' }),
-        h('span', { class: 'bd-layer-icon', text: t.icon }),
-        h('span', { class: 'bd-layer-text' }, [h('strong', { text: t.label }), h('small', { class: 'bd-sum', text: blockSummary(b) })]),
-        h('button', { class: 'bd-mini', title: 'שכפול', text: '⧉', onclick: function () { dupBlock(b.id); } }),
-        h('button', { class: 'bd-mini bd-danger', title: 'מחיקה', text: '✕', onclick: function () { delBlock(b.id); } })
-      ]);
-      ol.appendChild(li);
+    state.blocks.forEach(function (b) {
+      ol.appendChild(layerLi(b, false));
+      if (b.type === 'columns') (b.data.cols || []).forEach(function (col, c) {
+        ol.appendChild(h('li', { class: 'bd-layer-colhead', text: 'עמודה ' + (c + 1) + (col.length ? '' : ' (ריקה)') }));
+        col.forEach(function (k) { ol.appendChild(layerLi(k, true)); });
+      });
     });
   }
   function renderLayerLabels() {
     $$('#bd-layers .bd-layer').forEach(function (li) {
-      var b = state.blocks[+li.dataset.i];
-      if (b) $('.bd-sum', li).textContent = blockSummary(b);
+      var l = locate(li.dataset.id);
+      if (l) $('.bd-sum', li).textContent = blockSummary(l.block);
     });
   }
   function layerIndex(y) {
-    var lis = $$('#bd-layers .bd-layer');
+    var lis = $$('#bd-layers .bd-layer:not(.nested)');
     for (var i = 0; i < lis.length; i++) {
       var r = lis[i].getBoundingClientRect();
       if (y < r.top + r.height / 2) return i;
@@ -357,7 +445,7 @@
       if (!drag) return;
       e.preventDefault();
       clearLayerDrop();
-      var i = layerIndex(e.clientY), lis = $$('.bd-layer', ol);
+      var i = layerIndex(e.clientY), lis = $$('.bd-layer:not(.nested)', ol);
       if (lis[i]) lis[i].classList.add('drop-before'); else ol.classList.add('drop-end');
     });
     ol.addEventListener('dragleave', function (e) { if (!ol.contains(e.relatedTarget)) clearLayerDrop(); });
@@ -365,7 +453,7 @@
       if (!drag) return;
       e.preventDefault();
       var i = layerIndex(e.clientY);
-      clearLayerDrop(); applyDrop(i);
+      clearLayerDrop(); applyDrop({ arr: state.blocks, i: i });
     });
   })();
 
@@ -572,7 +660,7 @@
     if (!C.mainBlocks) return;
     if (state.blocks.length && !confirm('העמוד באנגלית יוחלף בהעתק של העמוד בעברית. להמשיך? (אפשר לבטל עם ↶)')) return;
     checkpoint();
-    state.blocks = C.mainBlocks.map(function (b) { var c = clone(b); c.id = uid(); return c; });
+    state.blocks = C.mainBlocks.map(function (b) { return freshIds(clone(b)); });
     state.sel = null;
     afterStructural();
   });
@@ -580,7 +668,7 @@
 
   // Dropping on the canvas margins (outside the iframe) appends to the end
   $('#bd-canvas').addEventListener('dragover', function (e) { if (drag && e.target.id === 'bd-canvas') e.preventDefault(); });
-  $('#bd-canvas').addEventListener('drop', function (e) { if (drag && e.target.id === 'bd-canvas') { e.preventDefault(); applyDrop(state.blocks.length); } });
+  $('#bd-canvas').addEventListener('drop', function (e) { if (drag && e.target.id === 'bd-canvas') { e.preventDefault(); applyDrop({ arr: state.blocks, i: state.blocks.length }); } });
 
   renderPalette();
   renderLayers();
