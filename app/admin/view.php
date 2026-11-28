@@ -1,0 +1,511 @@
+<?php
+// Admin panel HTML (Hebrew, RTL).
+
+function admin_head(string $title, string $active = ''): void
+{
+    $unread = count_rows('messages', ['is_read' => 0]);
+    $nav = [
+        'dashboard'   => 'לוח בקרה',
+        'pages'       => 'עמודים ועיצוב',
+        'games'       => 'משחקים',
+        'posts'       => 'חדשות ו-Devlog',
+        'team'        => 'צוות',
+        'jobs'        => 'משרות',
+        'messages'    => 'הודעות',
+        'subscribers' => 'ניוזלטר',
+        'settings'    => 'הגדרות האתר',
+        'users'       => 'משתמשים',
+        'update'      => 'עדכון מערכת',
+    ];
+    ?><!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title><?= e($title) ?> · ניהול <?= e(setting('studio_name')) ?></title>
+<link rel="stylesheet" href="<?= e(asset('assets/css/admin.css')) ?>">
+<style>:root{--accent:<?= accent_color() ?>}</style>
+</head>
+<body>
+<div class="admin">
+    <aside class="sidebar">
+        <a class="sb-brand" href="<?= e(admin_url()) ?>"><span class="dot"></span><?= e(setting('studio_name')) ?></a>
+        <button class="sb-toggle" aria-label="תפריט" onclick="document.body.classList.toggle('nav-open')">☰</button>
+        <nav>
+            <?php foreach ($nav as $k => $label): ?>
+                <a href="<?= e(admin_url($k === 'dashboard' ? '' : $k)) ?>"<?= $active === $k ? ' class="active"' : '' ?>>
+                    <?= e($label) ?>
+                    <?php if ($k === 'messages' && $unread): ?><span class="count"><?= $unread ?></span><?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+        <div class="sb-foot">
+            <a href="<?= e(url()) ?>" target="_blank">← צפייה באתר</a>
+            <form method="post" action="<?= e(admin_url('logout')) ?>"><?= csrf_field() ?>
+                <button class="linklike">התנתקות (<?= e($_SESSION['admin_name'] ?? '') ?>)</button></form>
+        </div>
+    </aside>
+    <main class="content">
+    <?php foreach (take_flashes() as [$type, $msg]): ?>
+        <div class="flash flash-<?= e($type) ?>"><?= e($msg) ?></div>
+    <?php endforeach;
+}
+
+function admin_foot(): void
+{
+    ?>
+    </main>
+</div>
+<script src="<?= e(asset('assets/js/admin.js')) ?>"></script>
+</body>
+</html><?php
+}
+
+function view_login(string $error): void
+{
+    ?><!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>כניסה לניהול</title><link rel="stylesheet" href="<?= e(asset('assets/css/admin.css')) ?>">
+<style>:root{--accent:<?= accent_color() ?>}</style></head>
+<body class="login-page">
+<form method="post" action="<?= e(admin_url('login')) ?>" class="login-box">
+    <h1><?= e(setting('studio_name')) ?></h1>
+    <p class="muted">כניסה לפאנל הניהול</p>
+    <?php if ($error): ?><div class="flash flash-error"><?= e($error) ?></div><?php endif; ?>
+    <?= csrf_field() ?>
+    <label>שם משתמש<input name="username" required autofocus autocomplete="username" dir="ltr"></label>
+    <label>סיסמה<input type="password" name="password" required autocomplete="current-password" dir="ltr"></label>
+    <button class="btn btn-primary btn-block">כניסה</button>
+    <a class="small muted" href="<?= e(url()) ?>">← חזרה לאתר</a>
+</form>
+</body></html><?php
+}
+
+function view_setup(array $errors): void
+{
+    ?><!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>כניסה ראשונה</title>
+<style><?= str_replace('</', '<\\/', (string)@file_get_contents(ROOT . '/assets/css/admin.css')) ?></style>
+<style>:root{--accent:<?= accent_color() ?>}</style></head>
+<body class="login-page">
+<form method="post" action="<?= e(admin_url('setup')) ?>" class="login-box">
+    <h1>🎮 ברוכים הבאים</h1>
+    <p class="muted">זו הכניסה הראשונה לניהול האתר. בחרו שם משתמש וסיסמה. איתם תיכנסו מעכשיו.</p>
+    <?php foreach ($errors as $err): ?><div class="flash flash-error"><?= e($err) ?></div><?php endforeach; ?>
+    <?= csrf_field() ?>
+    <input type="hidden" name="pretty" id="pretty" value="0">
+    <label>שם משתמש<input name="username" value="<?= e($_POST['username'] ?? 'admin') ?>" required dir="ltr" autocomplete="username"></label>
+    <label>סיסמה (לפחות 10 תווים)<input type="password" name="password" required minlength="10" dir="ltr" autocomplete="new-password"></label>
+    <label>אימות סיסמה<input type="password" name="password2" required minlength="10" dir="ltr" autocomplete="new-password"></label>
+    <button class="btn btn-primary btn-block">כניסה לניהול</button>
+    <a class="small muted" href="<?= e(url()) ?>">← לאתר</a>
+</form>
+<script>
+fetch(<?= json_encode(BASE . '/__rewrite_test') ?>, {cache: 'no-store'}).then(function (r) { return r.ok ? r.text() : ''; })
+  .then(function (t) { if (t.trim() === 'rewrite-ok') document.getElementById('pretty').value = '1'; }).catch(function () {});
+</script>
+</body></html><?php
+}
+
+function view_dashboard(): void
+{
+    admin_head('לוח בקרה', 'dashboard');
+    $stats = [
+        ['games', 'משחקים', count_rows('games')],
+        ['posts', 'פוסטים', count_rows('posts')],
+        ['messages', 'הודעות שלא נקראו', count_rows('messages', ['is_read' => 0])],
+        ['subscribers', 'מנויים לניוזלטר', count_rows('subscribers')],
+        ['jobs', 'משרות פתוחות', count_rows('jobs', ['published' => 1])],
+        ['team', 'חברי צוות', count_rows('team')],
+    ];
+    $msgs = rows('messages', [], 'id DESC', 5);
+    ?>
+    <div class="page-head"><h1>שלום, <?= e($_SESSION['admin_name'] ?? '') ?> 👋</h1></div>
+    <?php $av = setting('update_available'); if ($av !== '' && version_compare($av, APP_VERSION, '>')): ?>
+        <div class="flash flash-success">גרסה חדשה של האתר זמינה (<?= e($av) ?>). <a href="<?= e(admin_url('update')) ?>">לעדכון</a></div>
+    <?php endif; ?>
+    <div class="stats">
+        <?php foreach ($stats as [$k, $label, $n]): ?>
+            <a class="stat" href="<?= e(admin_url($k)) ?>"><strong><?= $n ?></strong><span><?= e($label) ?></span></a>
+        <?php endforeach; ?>
+    </div>
+    <div class="cols">
+        <section class="card">
+            <h2>פעולות מהירות</h2>
+            <div class="quick">
+                <?php $homeId = (int)(row('pages', ['is_home' => 1])['id'] ?? 0); ?>
+                <a class="btn btn-primary" href="<?= e(admin_url('pages', ['a' => 'builder', 'id' => $homeId])) ?>">🎨 עיצוב דף הבית</a>
+                <a class="btn" href="<?= e(admin_url('posts', ['a' => 'new'])) ?>">+ פוסט חדש</a>
+                <a class="btn" href="<?= e(admin_url('games', ['a' => 'new'])) ?>">+ משחק חדש</a>
+                <a class="btn" href="<?= e(admin_url('jobs', ['a' => 'new'])) ?>">+ משרה חדשה</a>
+                <a class="btn" href="<?= e(admin_url('settings')) ?>">עריכת מיתוג והגדרות</a>
+            </div>
+        </section>
+        <section class="card">
+            <h2>הודעות אחרונות</h2>
+            <?php if (!$msgs): ?><p class="muted">אין הודעות עדיין.</p><?php endif; ?>
+            <ul class="msg-mini">
+                <?php foreach ($msgs as $m): ?>
+                    <li class="<?= $m['is_read'] ? '' : 'unread' ?>"><a href="<?= e(admin_url('messages', ['a' => 'view', 'id' => $m['id']])) ?>">
+                        <strong><?= e($m['name']) ?></strong> · <?= e($m['subject'] ?: mb_substr($m['body'], 0, 50)) ?>
+                        <span class="muted small"><?= e($m['created_at']) ?></span></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    </div>
+    <?php
+    admin_foot();
+}
+
+function cell(string $key, $value, string $type, string $section): string
+{
+    if ($type === 'image') {
+        return $value ? '<img class="thumb" src="' . e(asset($value)) . '" alt="">' : '<span class="thumb thumb-empty"></span>';
+    }
+    if (in_array($key, ['published', 'featured'], true)) {
+        return $value ? '<span class="pill pill-on">כן</span>' : '<span class="pill">לא</span>';
+    }
+    if ($key === 'status') return e(admin_game_statuses()[$value] ?? $value);
+    if ($key === 'category') return e(['news' => 'חדשות', 'devlog' => 'Devlog', 'announcement' => 'הכרזה'][$value] ?? $value);
+    if ($key === 'type' && $section === 'jobs') return e(['full_time' => 'מלאה', 'part_time' => 'חלקית', 'contract' => 'פרילנס', 'internship' => 'התמחות'][$value] ?? $value);
+    return e($value);
+}
+
+function view_entity_list(string $s, array $ent, array $rows): void
+{
+    admin_head($ent['label'], $s);
+    ?>
+    <div class="page-head">
+        <h1><?= e($ent['label']) ?></h1>
+        <a class="btn btn-primary" href="<?= e(admin_url($s, ['a' => 'new'])) ?>">+ <?= e($ent['singular']) ?> חדש</a>
+    </div>
+    <div class="card no-pad">
+    <?php if (!$rows): ?><p class="empty muted">אין עדיין פריטים. לחצו על "<?= e($ent['singular']) ?> חדש" כדי להתחיל.</p><?php else: ?>
+    <table class="table">
+        <thead><tr>
+            <?php foreach ($ent['list'] as $k => $label): ?><th><?= $label === 'image' ? '' : e($label) ?></th><?php endforeach; ?>
+            <th></th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($rows as $r): $editUrl = admin_url($s, ['a' => 'edit', 'id' => $r['id']]); ?>
+            <tr>
+                <?php foreach ($ent['list'] as $k => $label): ?>
+                    <td><?php if ($k === $ent['title_field']): ?><a href="<?= e($editUrl) ?>"><strong><?= e($r[$k]) ?></strong></a><?php else: ?><?= cell($k, $r[$k] ?? '', $label === 'image' ? 'image' : 'text', $s) ?><?php endif; ?></td>
+                <?php endforeach; ?>
+                <td class="actions">
+                    <?php if (!empty($ent['builder'])): ?><a class="btn btn-primary btn-sm" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $r['id']])) ?>">עיצוב בעורך</a><?php endif; ?>
+                    <a href="<?= e($editUrl) ?>"><?= !empty($ent['builder']) ? 'הגדרות' : 'עריכה' ?></a>
+                    <?php if ($ent['public'] !== null && !empty($r['slug'])): ?><a href="<?= e(url(!empty($r['is_home']) ? '' : $ent['public'] . $r['slug'])) ?>" target="_blank">צפייה</a><?php endif; ?>
+                    <?php if (empty($r['is_home'])): ?><?= delete_button(admin_url($s, ['a' => 'delete', 'id' => $r['id']]), 'למחוק את "' . ($r[$ent['title_field']] ?? '') . '"?') ?><?php else: ?><span class="pill">דף הבית</span><?php endif; ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+    </div>
+    <?php
+    admin_foot();
+}
+
+function delete_button(string $action, string $confirm, string $label = 'מחיקה'): string
+{
+    return '<form method="post" action="' . e($action) . '" class="inline" data-confirm="' . e($confirm) . '">'
+        . csrf_field() . '<button class="linklike danger">' . e($label) . '</button></form>';
+}
+
+function view_entity_form(string $s, array $ent, ?array $row, array $errors): void
+{
+    $isNew = empty($row['id']);
+    admin_head(($isNew ? 'חדש: ' : 'עריכה: ') . $ent['singular'], $s);
+    ?>
+    <div class="page-head">
+        <h1><?= $isNew ? e($ent['singular']) . ' חדש' : e($row[$ent['title_field']] ?? '') ?></h1>
+        <div>
+            <?php if (!$isNew && !empty($ent['builder'])): ?><a class="btn btn-primary" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $row['id']])) ?>">עיצוב בעורך</a><?php endif; ?>
+            <?php if (!$isNew && $ent['public'] && !empty($row['slug'])): ?><a class="btn" href="<?= e(url($ent['public'] . $row['slug'])) ?>" target="_blank">צפייה באתר ↗</a><?php endif; ?>
+            <a class="btn" href="<?= e(admin_url($s)) ?>">← חזרה לרשימה</a>
+        </div>
+    </div>
+    <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
+    <p class="muted small">💡 השדות הרגילים הם הגרסה <strong>באנגלית</strong>. את הטקסטים <strong>בעברית</strong> כותבים בקבוצה "עברית" למטה. שדה עברית שנשאר ריק יוצג בעברית מתוך השדה באנגלית.</p>
+    <form method="post" enctype="multipart/form-data" action="<?= e(admin_url($s, $isNew ? ['a' => 'new'] : ['a' => 'edit', 'id' => $row['id']])) ?>" class="edit-form">
+        <?= csrf_field() ?>
+        <?php render_fields($ent['fields'], $row ?? [], $errors); ?>
+        <div class="form-actions sticky">
+            <button class="btn btn-primary">שמירה</button>
+            <a class="btn" href="<?= e(admin_url($s)) ?>">ביטול</a>
+        </div>
+    </form>
+    <?php
+    admin_foot();
+}
+
+function render_fields(array $fields, array $values, array $errors): void
+{
+    $groups = [];
+    foreach ($fields as $f) $groups[$f['group'] ?? ''][] = $f;
+    foreach ($groups as $g => $list) {
+        echo '<fieldset class="card">';
+        if ($g !== '') echo '<legend>' . e($g) . '</legend>';
+        foreach ($list as $f) {
+            $has = array_key_exists($f['name'], $values) && $values[$f['name']] !== null;
+            render_field($f, $has ? $values[$f['name']] : ($f['default'] ?? ''), $errors[$f['name']] ?? null);
+        }
+        echo '</fieldset>';
+    }
+}
+
+function render_field(array $f, $value, ?string $error): void
+{
+    $n = $f['name'];
+    $id = 'f_' . $n;
+    $req = !empty($f['required']) ? ' required' : '';
+    $value = (string)$value;
+    echo '<div class="field field-' . e($f['type']) . ($error ? ' has-error' : '') . '">';
+
+    if ($f['type'] === 'bool') {
+        echo '<label class="check"><input type="checkbox" name="' . e($n) . '" value="1"' . ($value === '1' ? ' checked' : '') . '> ' . e($f['label']) . '</label>';
+    } else {
+        echo '<label for="' . e($id) . '">' . e($f['label']) . (!empty($f['required']) ? ' <span class="req">*</span>' : '') . '</label>';
+        switch ($f['type']) {
+            case 'textarea':
+                echo '<textarea id="' . e($id) . '" name="' . e($n) . '" rows="' . (int)($f['rows'] ?? 4) . '"' . $req . '>' . e($value) . '</textarea>';
+                break;
+            case 'markdown':
+                echo '<textarea class="md" dir="auto" id="' . e($id) . '" name="' . e($n) . '" rows="' . (int)($f['rows'] ?? 10) . '"' . $req . '>' . e($value) . '</textarea>';
+                echo '<details class="md-help"><summary>עזרה בעיצוב טקסט</summary><code>## כותרת</code> · <code>**מודגש**</code> · <code>*נטוי*</code> · <code>- פריט ברשימה</code> · <code>[טקסט](https://link)</code> · <code>![תיאור](https://image.jpg)</code> · קישור YouTube בשורה נפרדת יוטמע כסרטון. שורה ריקה = פסקה חדשה.</details>';
+                break;
+            case 'select':
+                echo '<select id="' . e($id) . '" name="' . e($n) . '">';
+                foreach ($f['options'] as $k => $label) {
+                    echo '<option value="' . e($k) . '"' . ((string)$k === $value ? ' selected' : '') . '>' . e($label) . '</option>';
+                }
+                echo '</select>';
+                break;
+            case 'image':
+            case 'file':
+                if ($value !== '') {
+                    echo '<div class="current-file">';
+                    echo $f['type'] === 'image'
+                        ? '<img src="' . e(asset($value)) . '" alt="">'
+                        : '<a href="' . e(asset($value)) . '" target="_blank">' . e(basename($value)) . '</a>';
+                    echo '<label class="check small"><input type="checkbox" name="' . e($n) . '__remove" value="1"> הסרה</label>';
+                    echo '<input type="hidden" name="' . e($n) . '__keep" value="' . e($value) . '"></div>';
+                }
+                $accept = $f['type'] === 'image' ? 'image/jpeg,image/png,image/webp,image/gif' : '.zip,.pdf,image/*';
+                echo '<input type="file" id="' . e($id) . '" name="' . e($n) . '" accept="' . $accept . '" data-preview>';
+                break;
+            case 'gallery':
+                $list = json_list($value);
+                if ($list) {
+                    echo '<div class="gallery-edit">';
+                    foreach ($list as $p) {
+                        echo '<label class="g-item"><img src="' . e(asset($p)) . '" alt=""><span><input type="checkbox" name="' . e($n) . '__remove[]" value="' . e($p) . '"> הסרה</span>'
+                            . '<input type="hidden" name="' . e($n) . '__keep[]" value="' . e($p) . '"></label>';
+                    }
+                    echo '</div>';
+                }
+                echo '<input type="file" id="' . e($id) . '" name="' . e($n) . '[]" multiple accept="image/jpeg,image/png,image/webp,image/gif">';
+                break;
+            case 'color':
+                echo '<input type="color" id="' . e($id) . '" name="' . e($n) . '" value="' . e($value ?: '#e63946') . '">';
+                break;
+            default:
+                $type = ['url' => 'url', 'email' => 'email', 'number' => 'number', 'date' => 'date'][$f['type']] ?? 'text';
+                $dir = in_array($f['type'], ['url', 'email', 'slug'], true) ? ' dir="ltr"' : ' dir="auto"';
+                $extra = $f['type'] === 'slug' ? ' data-slug' : '';
+                echo '<input type="' . $type . '" id="' . e($id) . '" name="' . e($n) . '" value="' . e($value) . '"' . $req . $dir . $extra . '>';
+        }
+    }
+    if (!empty($f['help'])) echo '<p class="help">' . e($f['help']) . '</p>';
+    if ($error) echo '<p class="error">' . e($error) . '</p>';
+    echo '</div>';
+}
+
+function view_messages(array $rows): void
+{
+    admin_head('הודעות', 'messages');
+    $types = ['general' => 'כללי', 'business' => 'עסקי', 'press' => 'עיתונות', 'jobs' => 'מועמדות', 'support' => 'תמיכה'];
+    ?>
+    <div class="page-head"><h1>הודעות מטופס יצירת הקשר</h1></div>
+    <div class="card no-pad">
+    <?php if (!$rows): ?><p class="empty muted">אין הודעות עדיין.</p><?php else: ?>
+    <table class="table">
+        <thead><tr><th>מאת</th><th>נושא</th><th>סוג</th><th>תאריך</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($rows as $m): ?>
+            <tr class="<?= $m['is_read'] ? '' : 'unread' ?>">
+                <td><a href="<?= e(admin_url('messages', ['a' => 'view', 'id' => $m['id']])) ?>"><?= e($m['name']) ?></a><br><span class="muted small" dir="ltr"><?= e($m['email']) ?></span></td>
+                <td><?= e($m['subject'] ?: mb_substr($m['body'], 0, 60) . '…') ?></td>
+                <td><span class="pill"><?= e($types[$m['type']] ?? $m['type']) ?></span></td>
+                <td class="small"><?= e($m['created_at']) ?></td>
+                <td class="actions"><a href="<?= e(admin_url('messages', ['a' => 'view', 'id' => $m['id']])) ?>">פתיחה</a>
+                    <?= delete_button(admin_url('messages', ['a' => 'delete', 'id' => $m['id']]), 'למחוק את ההודעה?') ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+    </div>
+    <?php
+    admin_foot();
+}
+
+function view_message(array $m): void
+{
+    admin_head('הודעה', 'messages');
+    $reply = 'mailto:' . rawurlencode($m['email']) . '?subject=' . rawurlencode('Re: ' . ($m['subject'] ?: setting('studio_name')));
+    ?>
+    <div class="page-head"><h1><?= e($m['subject'] ?: 'הודעה ללא נושא') ?></h1><a class="btn" href="<?= e(admin_url('messages')) ?>">← כל ההודעות</a></div>
+    <div class="card">
+        <p><strong><?= e($m['name']) ?></strong> · <a href="mailto:<?= e($m['email']) ?>" dir="ltr"><?= e($m['email']) ?></a></p>
+        <p class="muted small"><?= e($m['created_at']) ?> · סוג: <?= e($m['type']) ?></p>
+        <div class="message-body" dir="auto"><?= nl2br(e($m['body'])) ?></div>
+        <div class="form-actions">
+            <a class="btn btn-primary" href="<?= e($reply) ?>">מענה במייל</a>
+            <form method="post" class="inline" action="<?= e(admin_url('messages', ['a' => 'unread', 'id' => $m['id']])) ?>"><?= csrf_field() ?><button class="btn">סימון כלא נקרא</button></form>
+            <?= delete_button(admin_url('messages', ['a' => 'delete', 'id' => $m['id']]), 'למחוק את ההודעה?') ?>
+        </div>
+    </div>
+    <?php
+    admin_foot();
+}
+
+function view_subscribers(array $rows): void
+{
+    admin_head('ניוזלטר', 'subscribers');
+    ?>
+    <div class="page-head"><h1>מנויים לניוזלטר (<?= count($rows) ?>)</h1>
+        <a class="btn btn-primary" href="<?= e(admin_url('subscribers', ['a' => 'export'])) ?>">ייצוא ל-CSV</a></div>
+    <p class="muted">אפשר לייבא את קובץ ה-CSV ל-Mailchimp, Brevo או כל שירות דיוור אחר כדי לשלוח עדכונים.</p>
+    <div class="card no-pad">
+    <?php if (!$rows): ?><p class="empty muted">עדיין אין מנויים.</p><?php else: ?>
+    <table class="table">
+        <thead><tr><th>אימייל</th><th>מקור</th><th>תאריך</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($rows as $r): ?>
+            <tr><td dir="ltr" class="ltr-cell"><?= e($r['email']) ?></td><td class="small"><?= e($r['source']) ?></td><td class="small"><?= e($r['created_at']) ?></td>
+                <td class="actions"><?= delete_button(admin_url('subscribers', ['a' => 'delete', 'id' => $r['id']]), 'להסיר את המנוי?', 'הסרה') ?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+    </div>
+    <?php
+    admin_foot();
+}
+
+function view_settings(array $fields, array $values, array $errors): void
+{
+    admin_head('הגדרות האתר', 'settings');
+    ?>
+    <div class="page-head"><h1>הגדרות האתר</h1></div>
+    <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
+    <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('settings')) ?>" class="edit-form">
+        <?= csrf_field() ?>
+        <?php render_fields($fields, $values, $errors); ?>
+        <div class="form-actions sticky"><button class="btn btn-primary">שמירת הגדרות</button></div>
+    </form>
+    <?php
+    admin_foot();
+}
+
+function view_update(string $error): void
+{
+    admin_head('עדכון מערכת', 'update');
+    $src = update_source();
+    $mode = update_mode();
+    $avail = setting('update_available');
+    $last = (int)setting('update_last_check', '0');
+    ?>
+    <div class="page-head"><h1>עדכון מערכת</h1><span class="pill">גרסה נוכחית: <?= e(APP_VERSION) ?></span></div>
+    <?php if ($error): ?><div class="flash flash-error"><?= e($error) ?></div><?php endif; ?>
+
+    <div class="cols">
+    <section class="card">
+        <h2>עדכונים אוטומטיים</h2>
+        <?php if ($src['manifest_url'] === ''): ?>
+            <p class="muted">מקור העדכונים עוד לא הוגדר. הוא יוגדר בגרסה הבאה שתקבלו.</p>
+        <?php else: ?>
+            <?php if ($avail !== '' && version_compare($avail, APP_VERSION, '>')): ?>
+                <div class="flash flash-success"><strong>גרסה חדשה זמינה: <?= e($avail) ?></strong>
+                    <?php if (setting('update_notes')): ?><br><span dir="auto"><?= nl2br(e(setting('update_notes'))) ?></span><?php endif; ?></div>
+                <form method="post" action="<?= e(admin_url('update', ['a' => 'install'])) ?>"><?= csrf_field() ?><button class="btn btn-primary">התקנה עכשיו</button></form>
+            <?php else: ?>
+                <p>✓ האתר מעודכן.</p>
+            <?php endif; ?>
+            <p class="muted small">בדיקה אחרונה: <?= $last ? e(date('d.m.Y H:i', $last)) : 'עוד לא' ?></p>
+            <?php if (setting('update_last_error')): ?><p class="error">שגיאה בבדיקה האחרונה: <?= e(setting('update_last_error')) ?></p><?php endif; ?>
+            <form method="post" action="<?= e(admin_url('update', ['a' => 'check'])) ?>" class="inline"><?= csrf_field() ?><button class="btn">בדיקה עכשיו</button></form>
+            <hr style="border:0;border-top:1px solid var(--border);margin:1.2rem 0">
+            <form method="post" action="<?= e(admin_url('update', ['a' => 'mode'])) ?>">
+                <?= csrf_field() ?>
+                <div class="field"><label>מה לעשות כשיש גרסה חדשה?</label>
+                    <select name="mode">
+                        <option value="auto"<?= $mode === 'auto' ? ' selected' : '' ?>>להתקין אוטומטית (מומלץ)</option>
+                        <option value="notify"<?= $mode === 'notify' ? ' selected' : '' ?>>רק להודיע לי, אני אתקין</option>
+                        <option value="off"<?= $mode === 'off' ? ' selected' : '' ?>>לא לבדוק עדכונים</option>
+                    </select>
+                    <p class="help">האתר בודק פעם ביום. רק גרסאות עם חתימה דיגיטלית תקינה מותקנות. התוכן, התמונות וההגדרות לא משתנים.</p>
+                </div>
+                <button class="btn">שמירה</button>
+            </form>
+        <?php endif; ?>
+        <?php if (setting('update_log')): ?><h3 style="margin-top:1.2rem">היסטוריה</h3><pre class="small muted" style="white-space:pre-wrap;margin:0" dir="ltr"><?= e(setting('update_log')) ?></pre><?php endif; ?>
+    </section>
+    <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('update', ['a' => 'upload'])) ?>" class="card">
+        <?= csrf_field() ?>
+        <h2>עדכון ידני מקובץ</h2>
+        <p class="muted small">יש לכם קובץ <code>site-files.zip</code>? אפשר להעלות אותו כאן.</p>
+        <div class="field"><input type="file" name="package" accept=".zip,application/zip" required></div>
+        <button class="btn btn-primary">עדכון</button>
+    </form>
+    </div>
+    <?php
+    admin_foot();
+}
+
+function view_users(array $users, array $errors): void
+{
+    admin_head('משתמשים', 'users');
+    ?>
+    <div class="page-head"><h1>משתמשי ניהול</h1></div>
+    <?php foreach ($errors as $err): ?><div class="flash flash-error"><?= e($err) ?></div><?php endforeach; ?>
+    <div class="cols">
+        <section class="card no-pad">
+            <table class="table">
+                <thead><tr><th>שם משתמש</th><th>נוצר</th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($users as $u): ?>
+                    <tr><td dir="ltr" class="ltr-cell"><?= e($u['username']) ?></td><td class="small"><?= e($u['created_at']) ?></td>
+                        <td class="actions"><?php if ((int)$u['id'] !== (int)$_SESSION['admin_id']): ?><?= delete_button(admin_url('users', ['a' => 'delete', 'id' => $u['id']]), 'למחוק את המשתמש ' . $u['username'] . '?') ?><?php else: ?><span class="muted small">(את/ה)</span><?php endif; ?></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </section>
+        <div>
+            <form method="post" action="<?= e(admin_url('users', ['a' => 'add'])) ?>" class="card">
+                <h2>הוספת משתמש</h2>
+                <?= csrf_field() ?>
+                <div class="field"><label>שם משתמש</label><input name="username" required dir="ltr" autocomplete="off"></div>
+                <div class="field"><label>סיסמה (לפחות 10 תווים)</label><input type="password" name="password" required minlength="10" dir="ltr" autocomplete="new-password"></div>
+                <button class="btn btn-primary">הוספה</button>
+            </form>
+            <form method="post" action="<?= e(admin_url('users', ['a' => 'password'])) ?>" class="card">
+                <h2>שינוי הסיסמה שלי</h2>
+                <?= csrf_field() ?>
+                <div class="field"><label>סיסמה נוכחית</label><input type="password" name="current_password" required dir="ltr" autocomplete="current-password"></div>
+                <div class="field"><label>סיסמה חדשה</label><input type="password" name="new_password" required minlength="10" dir="ltr" autocomplete="new-password"></div>
+                <div class="field"><label>אימות סיסמה חדשה</label><input type="password" name="confirm_password" required minlength="10" dir="ltr" autocomplete="new-password"></div>
+                <button class="btn btn-primary">עדכון סיסמה</button>
+            </form>
+        </div>
+    </div>
+    <?php
+    admin_foot();
+}

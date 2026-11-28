@@ -1,0 +1,8 @@
+# Site content lives on the server, never in git
+data/*
+!data/index.php
+!data/.htaccess
+uploads/*
+!uploads/.htaccess
+!uploads/index.html
+.DS_Store
