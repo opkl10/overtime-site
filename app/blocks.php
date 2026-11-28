@@ -181,6 +181,16 @@ function block_defaults(string $type): array
     return array_merge($d, block_style_defaults($type));
 }
 
+/** The content fields of a block type: texts, links and images (not layout options). */
+function block_content_fields(string $type): array
+{
+    $out = [];
+    foreach (block_types()[$type]['fields'] ?? [] as $f) {
+        if (in_array($f['type'], ['text', 'textarea', 'richtext', 'markdown', 'url', 'image'], true)) $out[] = $f;
+    }
+    return $out;
+}
+
 /** Hebrew starting texts for new blocks (used by the editor in Hebrew mode). */
 function block_defaults_he(string $type): array
 {

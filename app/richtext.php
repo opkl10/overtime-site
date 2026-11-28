@@ -12,15 +12,16 @@ const RICH_TAGS = [
     'p' => ['class'], 'h2' => ['class'], 'h3' => ['class'], 'h4' => ['class'], 'blockquote' => ['class'],
     'ul' => [], 'ol' => [], 'li' => [], 'br' => [], 'hr' => [],
     'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [], 'del' => [], 'code' => [], 'pre' => [],
-    'a' => ['href'], 'img' => ['src', 'alt'], 'figure' => ['class'], 'figcaption' => [], 'div' => ['class'], 'iframe' => ['src'],
+    'a' => ['href', 'class'], 'img' => ['src', 'alt'], 'figure' => ['class'], 'figcaption' => [], 'div' => ['class'], 'iframe' => ['src'],
+    'mark' => [], 'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => [], 'td' => [],
 ];
 const RICH_DROP = ['script', 'style', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'option', 'noscript',
     'template', 'svg', 'math', 'meta', 'link', 'title', 'head', 'frame', 'frameset', 'applet', 'base', 'canvas', 'audio', 'video', 'source'];
-const RICH_CLASSES = ['ta-left', 'ta-center', 'ta-right', 'video', 'size-s', 'size-m', 'size-l'];
+const RICH_CLASSES = ['ta-left', 'ta-center', 'ta-right', 'video', 'size-s', 'size-m', 'size-l', 'btn', 'btn-primary', 'btn-ghost', 'lead', 'table-wrap'];
 
 function is_html_content(string $text): bool
 {
-    return (bool)preg_match('/^\s*<(p|h[1-6]|ul|ol|blockquote|figure|div|hr|pre)\b/i', $text);
+    return (bool)preg_match('/^\s*<(p|h[1-6]|ul|ol|blockquote|figure|div|hr|pre|table)\b/i', $text);
 }
 
 /** Render a body field: HTML from the editor, or Markdown from older content. */

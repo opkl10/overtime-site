@@ -196,3 +196,17 @@ textarea.md { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 .designer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
 .designer-card h2 { margin: .8rem 0 .2rem; }
 .designer-thumb { aspect-ratio: 16/9; border-radius: 10px; display: grid; place-items: center; font-size: 2.4rem; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, #fff), #eef0f5); }
+
+/* ===== Page content editing ===== */
+.content-tabs { display: flex; gap: 4px; margin-bottom: .8rem; }
+.content-tabs a { padding: .45rem 1.1rem; border-radius: 8px; border: 1px solid var(--border); text-decoration: none; color: var(--text); font-weight: 600; background: #fff; }
+.content-tabs a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.content-form { max-width: 900px; }
+.content-block legend { display: flex; align-items: center; gap: .5rem; }
+.cb-num { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #eef0f5; font-size: .85rem; }
+.rte-area table { width: 100%; border-collapse: collapse; margin: 1em 0; }
+.rte-area th, .rte-area td { border: 1px solid #d5d8e1; padding: 6px 10px; min-width: 60px; }
+.rte-area th { background: #f4f5f8; }
+.rte-area mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; }
+.rte-area a.btn { display: inline-block; background: var(--accent); color: #fff; padding: .5em 1.1em; border-radius: 8px; text-decoration: none; }
+.rte-area p.lead { font-size: 1.25em; }

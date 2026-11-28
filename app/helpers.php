@@ -143,6 +143,83 @@ function slugify(string $s): string
     return $s !== '' ? mb_substr($s, 0, 80) : 'item-' . time();
 }
 
+/** Well-known page names → standard English addresses. */
+function slug_dictionary(): array
+{
+    return [
+        'אודות' => 'about', 'אודותינו' => 'about', 'עלינו' => 'about', 'מי אנחנו' => 'about', 'הסיפור שלנו' => 'our-story',
+        'צור קשר' => 'contact-us', 'צרו קשר' => 'contact-us', 'יצירת קשר' => 'contact-us',
+        'שאלות נפוצות' => 'faq', 'שאלות ותשובות' => 'faq',
+        'תקנון' => 'terms', 'תנאי שימוש' => 'terms-of-use', 'מדיניות פרטיות' => 'privacy', 'פרטיות' => 'privacy',
+        'הצהרת נגישות' => 'accessibility', 'נגישות' => 'accessibility', 'מדיניות עוגיות' => 'cookies',
+        'בלוג' => 'blog', 'חנות' => 'shop', 'תמיכה' => 'support', 'קהילה' => 'community', 'מדיה' => 'media',
+        'ערכת עיתונות' => 'press-kit', 'שותפים' => 'partners', 'משקיעים' => 'investors', 'אירועים' => 'events',
+        'דיסקורד' => 'discord', 'ניוזלטר' => 'newsletter', 'הורדות' => 'downloads', 'מפת דרכים' => 'roadmap',
+    ];
+}
+
+/** Hebrew letters → readable Latin ("שאלות נפוצות" → "shalot-npotzot"). */
+function hebrew_to_latin(string $s): string
+{
+    $map = ['א' => 'a', 'ב' => 'b', 'ג' => 'g', 'ד' => 'd', 'ה' => 'h', 'ו' => 'v', 'ז' => 'z', 'ח' => 'ch', 'ט' => 't', 'י' => 'y',
+        'כ' => 'k', 'ך' => 'ch', 'ל' => 'l', 'מ' => 'm', 'ם' => 'm', 'נ' => 'n', 'ן' => 'n', 'ס' => 's', 'ע' => 'a', 'פ' => 'p',
+        'ף' => 'f', 'צ' => 'tz', 'ץ' => 'tz', 'ק' => 'k', 'ר' => 'r', 'ש' => 'sh', 'ת' => 't'];
+    $out = '';
+    foreach (preg_split('/(\s+)/u', $s, -1, PREG_SPLIT_DELIM_CAPTURE) as $word) {
+        $chars = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($chars as $i => $ch) {
+            if ($i > 0 && $ch === 'ו') { $out .= 'o'; continue; }   // vav inside a word is usually a vowel
+            if ($i > 0 && $ch === 'י') { $out .= 'i'; continue; }   // so is yod
+            if ($i > 0 && $ch === 'ה' && $i === count($chars) - 1) { $out .= 'a'; continue; } // final heh sounds like "a"
+            $out .= $map[$ch] ?? $ch;
+        }
+    }
+    return $out;
+}
+
+/** Turn any text into a clean English address: lowercase letters, numbers and dashes. */
+function ascii_slug(string $s): string
+{
+    $s = hebrew_to_latin(mb_strtolower(trim($s), 'UTF-8'));
+    if (function_exists('iconv')) $s = (string)@iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s);
+    $s = preg_replace('/[^a-z0-9]+/', '-', strtolower($s)) ?? '';
+    $s = trim($s, '-');
+    return substr($s, 0, 60);
+}
+
+/**
+ * Address chosen automatically. Existing clean addresses never change (links keep working).
+ * Order: known page name → English title → Hebrew title in Latin letters.
+ */
+function auto_slug(string $table, array $data, ?int $id, string $current = ''): string
+{
+    if ($current !== '' && preg_match('/^[a-z0-9-]+$/', $current)) return $current;
+    $field = $table === 'team' ? 'name' : 'title';
+    $he = trim((string)($data[$field] ?? ''));
+    $en = trim((string)($data[$field . '_en'] ?? ''));
+    $key = preg_replace('/\s+/u', ' ', mb_strtolower($he, 'UTF-8'));
+    $dict = slug_dictionary();
+    $base = $dict[$key] ?? ($en !== '' ? ascii_slug($en) : ascii_slug($he));
+    if ($base === '') $base = rtrim($table, 's') . '-' . ($id ?: substr((string)time(), -5));
+    if ($table === 'pages' && in_array($base, reserved_slugs(), true)) $base .= '-page';
+    return unique_slug($table, $base, $id);
+}
+
+/** One-time: replace old non-English addresses with automatic English ones. */
+function migrate_ascii_slugs(): void
+{
+    if (setting('slugs_ascii') === '1') return;
+    foreach (['pages', 'games', 'posts', 'jobs'] as $t) {
+        foreach (store_all($t) as $r) {
+            if ($t === 'pages' && $r['is_home']) continue;
+            if (!preg_match('/^[a-z0-9-]+$/', (string)$r['slug'])) {
+                update_row($t, (int)$r['id'], ['slug' => auto_slug($t, $r, (int)$r['id'])]);
+            }
+        }
+    }
+    save_setting('slugs_ascii', '1');
+}
+
 function unique_slug(string $table, string $slug, ?int $id = null): string
 {
     $base = $slug;

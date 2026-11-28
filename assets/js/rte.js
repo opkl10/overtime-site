@@ -6,7 +6,7 @@
   var sources = document.querySelectorAll('textarea.rte-source');
 
   var ALLOWED = { P:1, H2:1, H3:1, H4:1, BLOCKQUOTE:1, UL:1, OL:1, LI:1, BR:1, HR:1, STRONG:1, B:1, EM:1, I:1, U:1, S:1, DEL:1,
-    CODE:1, PRE:1, A:1, IMG:1, FIGURE:1, FIGCAPTION:1, DIV:1, IFRAME:1 };
+    CODE:1, PRE:1, A:1, IMG:1, FIGURE:1, FIGCAPTION:1, DIV:1, IFRAME:1, MARK:1, TABLE:1, THEAD:1, TBODY:1, TR:1, TH:1, TD:1 };
   var DROP = { SCRIPT:1, STYLE:1, META:1, LINK:1, TITLE:1, OBJECT:1, EMBED:1, FORM:1, INPUT:1, BUTTON:1, SELECT:1, TEXTAREA:1, NOSCRIPT:1, SVG:1 };
 
   function ytEmbed(url) {
@@ -143,6 +143,50 @@
         cmd('createLink', url);
       }
     }
+    function highlight() {
+      ed.focus();
+      var sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      var anc = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+      var mark = anc && anc.closest('mark');
+      if (mark && ed.contains(mark)) {           // remove highlight
+        while (mark.firstChild) mark.parentNode.insertBefore(mark.firstChild, mark);
+        mark.remove();
+      } else if (!sel.isCollapsed) {
+        var r = sel.getRangeAt(0), m = document.createElement('mark');
+        try { r.surroundContents(m); } catch (e) { m.appendChild(r.extractContents()); r.insertNode(m); }
+      }
+      sync();
+    }
+    function lead() {
+      var b = currentBlock();
+      if (!b || b.tagName !== 'P') { cmd('formatBlock', '<p>'); b = currentBlock(); }
+      if (b) { b.classList.toggle('lead'); if (!b.className) b.removeAttribute('class'); }
+      sync();
+    }
+    function buttonLink() {
+      var sel = window.getSelection();
+      var text = sel && !sel.isCollapsed ? sel.toString() : '';
+      text = prompt('הטקסט על הכפתור', text || 'למידע נוסף');
+      if (!text) return;
+      var url = prompt('לאן הכפתור מוביל? (https://...)', 'https://');
+      if (!url || url === 'https://') return;
+      if (!/^(https?:\/\/|mailto:|\/|#)/i.test(url)) url = 'https://' + url;
+      var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+      cmd('insertHTML', '<p><a class="btn btn-primary" href="' + esc(url) + '">' + esc(text) + '</a></p><p><br></p>');
+    }
+    function table() {
+      var spec = prompt('כמה שורות ועמודות? (שורות x עמודות)', '3x3');
+      if (!spec) return;
+      var m = String(spec).match(/(\d+)\s*[x×*]\s*(\d+)/i);
+      var rows = Math.min(30, Math.max(1, m ? +m[1] : 3)), cols = Math.min(8, Math.max(1, m ? +m[2] : 3));
+      var h = '<table><thead><tr>';
+      for (var c = 0; c < cols; c++) h += '<th>כותרת</th>';
+      h += '</tr></thead><tbody>';
+      for (var r = 1; r < rows; r++) { h += '<tr>'; for (var c2 = 0; c2 < cols; c2++) h += '<td><br></td>'; h += '</tr>'; }
+      h += '</tbody></table><p><br></p>';
+      cmd('insertHTML', h);
+    }
     function uploadImage() {
       var input = document.createElement('input');
       input.type = 'file';
@@ -200,10 +244,11 @@
       [btn('¶', 'פסקה רגילה', function () { block('p'); }), btn('H2', 'כותרת', function () { block('h2'); }), btn('H3', 'כותרת משנה', function () { block('h3'); })],
       [btn('<b>B</b>', 'מודגש (Ctrl+B)', function () { cmd('bold'); }), btn('<i>I</i>', 'נטוי (Ctrl+I)', function () { cmd('italic'); }),
         btn('<u>U</u>', 'קו תחתון (Ctrl+U)', function () { cmd('underline'); }), btn('<s>S</s>', 'קו חוצה', function () { cmd('strikeThrough'); })],
+      [btn('<mark>A</mark>', 'הדגשה בצבע (סמנו טקסט)', highlight), btn('A+', 'פסקת פתיחה גדולה', lead)],
       [btn('•≡', 'רשימה', function () { cmd('insertUnorderedList'); }), btn('1.', 'רשימה ממוספרת', function () { cmd('insertOrderedList'); }),
-        btn('❝', 'ציטוט', function () { block('blockquote'); })],
+        btn('❝', 'ציטוט', function () { block('blockquote'); }), btn('▦', 'טבלה', table)],
       [btn('⇤', 'יישור לתחילת השורה', function () { align(''); }), btn('↔', 'יישור למרכז', function () { align('ta-center'); }), btn('⇥', 'יישור לסוף השורה', function () { align('ta-right'); })],
-      [btn('🔗', 'קישור (Ctrl+K)', link), btn('⛓̸', 'הסרת קישור', function () { cmd('unlink'); })],
+      [btn('🔗', 'קישור (Ctrl+K)', link), btn('⛓̸', 'הסרת קישור', function () { cmd('unlink'); }), btn('⬭', 'כפתור עם קישור', buttonLink)],
       [btn('🖼', 'הוספת תמונה', uploadImage), btn('▶', 'הוספת סרטון YouTube / Vimeo', video), btn('―', 'קו מפריד', function () { cmd('insertHorizontalRule'); })],
       [btn('↶', 'ביטול (Ctrl+Z)', function () { cmd('undo'); }), btn('↷', 'חזרה', function () { cmd('redo'); }), btn('⌫', 'ניקוי עיצוב', function () { cmd('removeFormat'); cmd('formatBlock', '<p>'); })],
       [btn('&lt;/&gt;', 'עריכת HTML', toggleSource, 'rte-src-btn')]

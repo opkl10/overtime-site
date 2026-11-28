@@ -144,3 +144,8 @@ button, input, select, textarea { font: inherit; }
 .rte-code { width: 100%; min-height: 200px; border: 0 !important; background: #0b0c11 !important; color: var(--txt) !important; font: 12px/1.6 ui-monospace, Menlo, monospace !important; direction: ltr; padding: 10px !important; }
 .rte-status { padding: 4px 10px; font-size: 11px; color: var(--mut); border-top: 1px solid var(--line); text-align: end; }
 .rte.busy { opacity: .6; pointer-events: none; }
+.rte-area table { width: 100%; border-collapse: collapse; margin: .8em 0; }
+.rte-area th, .rte-area td { border: 1px solid var(--line); padding: 5px 8px; }
+.rte-area mark { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; }
+.rte-area a.btn { display: inline-block; background: var(--accent); color: #fff; padding: .4em 1em; border-radius: 6px; text-decoration: none; }
+.rte-area p.lead { font-size: 1.2em; }

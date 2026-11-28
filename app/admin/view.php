@@ -211,7 +211,8 @@ function view_entity_list(string $s, array $ent, array $rows): void
                 <?php endforeach; ?>
                 <td class="actions">
                     <?php if (!empty($ent['builder']) && ($r['mode'] ?? 'builder') === 'builder'): ?>
-                        <a class="btn btn-primary btn-sm" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $r['id']])) ?>">פתיחה בבונה</a>
+                        <a class="btn btn-primary btn-sm" href="<?= e(admin_url($s, ['a' => 'content', 'id' => $r['id']])) ?>">עריכת תוכן</a>
+                        <a href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $r['id']])) ?>">עיצוב בבונה</a>
                         <a href="<?= e($editUrl) ?>">הגדרות</a>
                     <?php elseif (!empty($ent['builder'])): ?>
                         <a class="btn btn-primary btn-sm" href="<?= e($editUrl) ?>">כתיבה ועריכה</a>
@@ -245,15 +246,21 @@ function view_entity_form(string $s, array $ent, ?array $row, array $errors): vo
     <div class="page-head">
         <h1><?= $isNew ? e($ent['singular']) . ' חדש' : e($row[$ent['title_field']] ?? '') ?></h1>
         <div>
-            <?php if (!$isNew && !empty($ent['builder']) && ($ent['page_mode'] ?? '') === 'builder'): ?><a class="btn btn-primary" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $row['id']])) ?>">🧩 פתיחה בבונה העמודים</a><?php endif; ?>
+            <?php if (!$isNew && !empty($ent['builder']) && ($ent['page_mode'] ?? '') === 'builder'): ?>
+                <a class="btn btn-primary" href="<?= e(admin_url($s, ['a' => 'content', 'id' => $row['id']])) ?>">✍️ עריכת תוכן</a>
+                <a class="btn" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $row['id']])) ?>">🧩 עיצוב בבונה</a>
+            <?php endif; ?>
             <?php if (!$isNew && $ent['public'] && !empty($row['slug'])): ?><a class="btn" href="<?= e(url($ent['public'] . $row['slug'])) ?>" target="_blank">צפייה באתר ↗</a><?php endif; ?>
             <a class="btn" href="<?= e(admin_url($s)) ?>">← חזרה לרשימה</a>
         </div>
     </div>
     <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
+    <?php if (!$isNew && !empty($row['slug']) && $ent['public'] !== null): $pubUrl = absolute_url(url(!empty($row['is_home']) ? '' : $ent['public'] . $row['slug'])); ?>
+        <p class="small">🔗 כתובת באתר: <a href="<?= e($pubUrl) ?>" target="_blank" dir="ltr"><?= e($pubUrl) ?></a> <span class="muted">(נבחרת אוטומטית)</span></p>
+    <?php endif; ?>
     <p class="muted small">💡 כותבים בעברית בשדות הרגילים. את הגרסה <strong>באנגלית</strong> (לא חובה) כותבים בקבוצה "English" למטה. שדה באנגלית שנשאר ריק יוצג מתוך הטקסט בעברית.</p>
     <?php if ($s === 'pages' && ($ent['page_mode'] ?? '') === 'builder'): ?>
-        <div class="flash flash-success">🧩 זה עמוד מעוצב. את התוכן שלו עורכים ב<strong>בונה העמודים</strong> בגרירה. כאן רק ההגדרות שלו.</div>
+        <div class="flash flash-success">🧩 זה עמוד מעוצב. את הטקסטים והתמונות עורכים ב<a href="<?= e(admin_url('pages', ['a' => 'content', 'id' => $row['id']])) ?>"><strong>עריכת תוכן</strong></a>, ואת הסידור והמראה ב<strong>בונה העמודים</strong>. כאן רק ההגדרות שלו.</div>
     <?php endif; ?>
     <form method="post" enctype="multipart/form-data" action="<?= e(admin_url($s, $isNew ? ['a' => 'new'] + ($s === 'pages' ? ['mode' => $ent['page_mode'] ?? 'text'] : []) : ['a' => 'edit', 'id' => $row['id']])) ?>" class="edit-form<?= $s === 'pages' && ($ent['page_mode'] ?? '') === 'text' ? ' writing-form' : '' ?>">
         <?= csrf_field() ?>
@@ -351,7 +358,7 @@ function render_field(array $f, $value, ?string $error): void
                 break;
             default:
                 $type = ['url' => 'url', 'email' => 'email', 'number' => 'number', 'date' => 'date'][$f['type']] ?? 'text';
-                $dir = in_array($f['type'], ['url', 'email', 'slug'], true) ? ' dir="ltr"' : ' dir="auto"';
+                $dir = in_array($f['type'], ['url', 'email', 'slug', 'urltext'], true) ? ' dir="ltr"' : ' dir="auto"';
                 $extra = $f['type'] === 'slug' ? ' data-slug' : '';
                 echo '<input type="' . $type . '" id="' . e($id) . '" name="' . e($n) . '" value="' . e($value) . '"' . $req . $dir . $extra . '>';
         }
@@ -504,6 +511,44 @@ function view_update(string $error): void
     admin_foot();
 }
 
+function view_page_content(array $page, string $lang, array $blocks, array $defs, array $values, array $errors): void
+{
+    admin_head('עריכת תוכן: ' . $page['title'], 'pages');
+    $types = block_types();
+    $hasOwnEn = page_has_own_blocks($page, 'en');
+    ?>
+    <div class="page-head">
+        <h1>✍️ <?= e($page['title']) ?></h1>
+        <div>
+            <a class="btn" href="<?= e(admin_url('pages', ['a' => 'builder', 'id' => $page['id'], 'lang' => $lang])) ?>">🧩 עיצוב בבונה</a>
+            <a class="btn" href="<?= e(url_for_lang($lang, $page['is_home'] ? '' : $page['slug'])) ?>" target="_blank">צפייה באתר ↗</a>
+        </div>
+    </div>
+    <div class="content-tabs">
+        <a class="<?= $lang === 'he' ? 'active' : '' ?>" href="<?= e(admin_url('pages', ['a' => 'content', 'id' => $page['id'], 'lang' => 'he'])) ?>">עברית</a>
+        <a class="<?= $lang === 'en' ? 'active' : '' ?>" href="<?= e(admin_url('pages', ['a' => 'content', 'id' => $page['id'], 'lang' => 'en'])) ?>">English</a>
+    </div>
+    <p class="muted small">כאן עורכים רק את התוכן של העמוד: טקסטים, כפתורים, קישורים ותמונות, לפי הסדר שבו הם מופיעים בעמוד. את הסידור והמראה משנים בבונה העמודים.</p>
+    <?php if ($lang === 'en' && !$hasOwnEn): ?><div class="flash flash-success">לעמוד עוד אין גרסה באנגלית. מה שמופיע כאן הוא התוכן בעברית: תרגמו ושמרו, ותיווצר גרסה באנגלית עם אותו עיצוב.</div><?php endif; ?>
+    <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
+    <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('pages', ['a' => 'content', 'id' => $page['id'], 'lang' => $lang])) ?>" class="edit-form content-form">
+        <?= csrf_field() ?>
+        <?php foreach ($blocks as $i => $b): $t = $types[$b['type']]; ?>
+            <fieldset class="card content-block">
+                <legend><span class="cb-num"><?= $i + 1 ?></span> <?= e($t['icon'] . ' ' . $t['label']) ?></legend>
+                <?php if (empty($defs[$i])): ?>
+                    <p class="muted small">רכיב אוטומטי: מציג תוכן מהפאנל (משחקים, חדשות, צוות וכו'), אין כאן טקסט לעריכה.</p>
+                <?php else: foreach ($defs[$i] as $d) render_field($d, $values[$d['name']] ?? '', $errors[$d['name']] ?? null); endif; ?>
+            </fieldset>
+        <?php endforeach; ?>
+        <?php if (!$blocks): ?><p class="muted">העמוד ריק. הוסיפו רכיבים בבונה העמודים.</p><?php endif; ?>
+        <div class="form-actions sticky"><button class="btn btn-primary">שמירת התוכן</button>
+            <a class="btn" href="<?= e(admin_url('pages')) ?>">חזרה לעמודים</a></div>
+    </form>
+    <?php
+    admin_foot();
+}
+
 function view_designer(array $pages): void
 {
     admin_head('בונה עמודים', 'designer');
@@ -519,6 +564,7 @@ function view_designer(array $pages): void
                 <p class="muted small" dir="ltr"><?= e(url($p['is_home'] ? '' : $p['slug'])) ?></p>
                 <div class="quick">
                     <a class="btn btn-primary" href="<?= e(admin_url('pages', ['a' => 'builder', 'id' => $p['id']])) ?>">פתיחה בבונה</a>
+                    <a class="btn" href="<?= e(admin_url('pages', ['a' => 'content', 'id' => $p['id']])) ?>">עריכת תוכן</a>
                     <a class="btn" href="<?= e(url($p['is_home'] ? '' : $p['slug'])) ?>" target="_blank">צפייה ↗</a>
                     <a class="btn" href="<?= e(admin_url('pages', ['a' => 'edit', 'id' => $p['id']])) ?>">הגדרות</a>
                 </div>

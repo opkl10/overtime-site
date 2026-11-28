@@ -147,6 +147,52 @@ if (isset($entities[$s])) {
         $ent['page_mode'] = $pageMode;
     }
 
+    // Content editing for designed pages: all texts, links and images as one document
+    if ($s === 'pages' && $a === 'content' && $row) {
+        if (($row['mode'] ?? 'builder') === 'text') redirect(admin_url('pages', ['a' => 'edit', 'id' => $id]));
+        $clang = ($_GET['lang'] ?? 'he') === 'en' ? 'en' : 'he';
+        $blocks = sanitize_blocks(page_blocks($row, $clang));
+        $defs = [];
+        $values = [];
+        $orig = [];
+        foreach ($blocks as $i => $b) {
+            foreach (block_content_fields($b['type']) as $f) {
+                $name = 'c' . $i . '__' . $f['name'];
+                $type = $f['type'] === 'url' ? 'urltext' : ($f['type'] === 'markdown' ? 'richtext' : $f['type']);
+                $defs[$i][] = ['name' => $name, 'type' => $type, 'label' => $f['label'], 'help' => $f['help'] ?? '',
+                    'dir' => $clang === 'en' ? 'ltr' : 'rtl', 'field' => $f['name']];
+                $val = $b['data'][$f['name']] ?? '';
+                $orig[$name] = $val;
+                // default titles are stored in English and translated on the site; show them as the site does
+                if ($clang === 'he' && is_string($val) && isset(i18n_he()[$val])) $val = i18n_he()[$val];
+                $values[$name] = $val;
+            }
+        }
+        $errors = [];
+        if ($post) {
+            csrf_check();
+            $flat = array_merge(...array_values($defs ?: [[]]));
+            [$data, $errors] = collect_fields($flat, $values, null, null);
+            if (!$errors) {
+                foreach ($defs as $i => $list) {
+                    foreach ($list as $d) {
+                        $v = $data[$d['name']];
+                        // untouched default title: keep the original (translated automatically per language)
+                        if ($values[$d['name']] === $v && ($orig[$d['name']] ?? null) !== $v && is_string($orig[$d['name']] ?? null)) $v = $orig[$d['name']];
+                        $blocks[$i]['data'][$d['field']] = $v;
+                    }
+                }
+                $blocks = sanitize_blocks($blocks);
+                update_row('pages', $id, [($clang === 'he' ? 'blocks' : 'blocks_en') => json_encode($blocks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => date('Y-m-d H:i:s')]);
+                flash('success', 'התוכן נשמר.');
+                redirect(admin_url('pages', ['a' => 'content', 'id' => $id, 'lang' => $clang]));
+            }
+            $values = array_merge($values, $data);
+        }
+        view_page_content($row, $clang, $blocks, $defs, $values, $errors);
+        exit;
+    }
+
     // Turn a written page into a designed (drag-and-drop) page
     if ($s === 'pages' && $a === 'convert' && $post && $row && ($row['mode'] ?? 'builder') === 'text') {
         csrf_check();
@@ -169,9 +215,9 @@ if (isset($entities[$s])) {
         if ($post) {
             csrf_check();
             [$data, $errors] = collect_fields($ent['fields'], $row ?? [], $s, $id);
-            if ($s === 'pages') {
-                if ($row && $row['is_home']) $data['slug'] = 'home';
-                elseif (in_array($data['slug'], reserved_slugs(), true)) $data['slug'] = unique_slug('pages', $data['slug'] . '-page', $id);
+            // Addresses are chosen automatically (in English)
+            if (in_array($s, ['pages', 'games', 'posts', 'jobs'], true)) {
+                $data['slug'] = ($s === 'pages' && $row && $row['is_home']) ? 'home' : auto_slug($s, $data + ($row ?? []), $id, (string)($row['slug'] ?? ''));
             }
             if (!$errors) {
                 if ($row) {
@@ -478,10 +524,6 @@ function collect_fields(array $fields, array $existing, ?string $table, ?int $id
         }
     }
 
-    if ($table && array_key_exists('slug', $data)) {
-        $src = $data['slug'] !== '' ? $data['slug'] : (trim((string)($data[$titleField . '_en'] ?? '')) !== '' ? (string)$data[$titleField . '_en'] : (string)($data[$titleField] ?? ''));
-        $slug = slugify($src);
-        $data['slug'] = unique_slug($table, $slug, $id);
-    }
+
     return [$data, $errors];
 }

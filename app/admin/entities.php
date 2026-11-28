@@ -25,7 +25,6 @@ function admin_entities(): array
             'fields' => [
                 F('title', 'text', 'כותרת העמוד', ['required' => true, 'big' => true]),
                 F('body', 'richtext', 'תוכן העמוד', ['text_only' => true, 'tall' => true]),
-                F('slug', 'slug', 'כתובת העמוד באתר', ['help' => 'לדוגמה: about → yoursite.com/about. נוצרת אוטומטית אם משאירים ריק', 'group' => 'הגדרות העמוד']),
                 F('meta_description', 'textarea', 'תיאור לגוגל', ['rows' => 2, 'group' => 'הגדרות העמוד', 'help' => 'ריק = תחילת התוכן']),
                 F('in_nav', 'bool', 'להציג בתפריט העליון', ['default' => 1, 'group' => 'הגדרות העמוד']),
                 F('published', 'bool', 'מפורסם באתר', ['default' => 1, 'group' => 'הגדרות העמוד']),
@@ -41,7 +40,6 @@ function admin_entities(): array
             'list' => ['cover' => 'image', 'title' => 'שם', 'status' => 'סטטוס', 'featured' => 'בעמוד הבית', 'published' => 'מפורסם'],
             'fields' => [
                 F('title', 'text', 'שם המשחק', ['required' => true, 'group' => 'פרטים בסיסיים']),
-                F('slug', 'slug', 'כתובת בעמוד (slug)', ['help' => 'נוצר אוטומטית מהשם. עדיף באנגלית, לדוגמה: my-game', 'group' => 'פרטים בסיסיים']),
                 F('tagline', 'text', 'משפט מפתח', ['help' => 'משפט קצר ומסקרן שמופיע מתחת לשם', 'group' => 'פרטים בסיסיים']),
                 F('genre', 'text', "ז'אנר", ['group' => 'פרטים בסיסיים']),
                 F('status', 'select', 'סטטוס', ['options' => admin_game_statuses(), 'group' => 'פרטים בסיסיים']),
@@ -85,7 +83,6 @@ function admin_entities(): array
             'list' => ['title' => 'כותרת', 'category' => 'קטגוריה', 'published_at' => 'תאריך', 'published' => 'מפורסם'],
             'fields' => [
                 F('title', 'text', 'כותרת', ['required' => true]),
-                F('slug', 'slug', 'כתובת בעמוד (slug)', ['help' => 'נוצר אוטומטית מהכותרת']),
                 F('category', 'select', 'קטגוריה', ['options' => ['news' => 'חדשות', 'devlog' => 'Devlog', 'announcement' => 'הכרזה']]),
                 F('game_id', 'select', 'משחק קשור', ['options' => $gameOptions, 'help' => 'הפוסט יופיע גם בעמוד המשחק']),
                 F('excerpt', 'textarea', 'תקציר', ['help' => 'משפט או שניים לכרטיס ולשיתוף ברשתות', 'rows' => 2]),
@@ -121,7 +118,6 @@ function admin_entities(): array
             'list' => ['title' => 'משרה', 'department' => 'מחלקה', 'type' => 'היקף', 'published' => 'פתוחה'],
             'fields' => [
                 F('title', 'text', 'שם המשרה', ['required' => true]),
-                F('slug', 'slug', 'כתובת בעמוד (slug)'),
                 F('department', 'text', 'מחלקה', ['help' => 'Art, Programming, Design, Audio...']),
                 F('location', 'text', 'מיקום', ['help' => 'Remote, Tel Aviv, Hybrid...']),
                 F('type', 'select', 'היקף', ['options' => ['full_time' => 'משרה מלאה', 'part_time' => 'משרה חלקית', 'contract' => 'פרילנס / חוזה', 'internship' => 'התמחות']]),

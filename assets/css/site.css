@@ -384,3 +384,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .ftr-minimal .footer-grid { display: none; }
 .ftr-minimal .site-footer { padding: 1.5rem 0; }
 .ftr-minimal .footer-bottom { border: 0; margin: 0; padding: 0; text-align: center; }
+
+/* Rich text extras: tables, highlight, button links, lead paragraph */
+.prose table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; font-size: .97em; display: block; overflow-x: auto; }
+.prose th, .prose td { border: 1px solid var(--border); padding: .65rem .9rem; text-align: start; vertical-align: top; }
+.prose th { background: var(--surface-2); font-weight: 700; }
+.prose mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; padding: 0 .2em; border-radius: 3px; }
+.prose a.btn { text-decoration: none; margin: .3rem 0; }
+.prose a.btn-primary { color: #fff; }
+.prose p.lead { font-size: 1.25em; line-height: 1.55; color: var(--text); }

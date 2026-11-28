@@ -238,6 +238,7 @@ function store_ready(): void
     }
     if (!is_file(store_file('settings'))) store_seed();
     if ((store_all('settings')['content_base'] ?? '') !== 'he') migrate_content_to_hebrew();
+    if ((store_all('settings')['slugs_ascii'] ?? '') !== '1') migrate_ascii_slugs();
 }
 
 function store_seed(): void

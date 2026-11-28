@@ -62,6 +62,7 @@ function view_builder(array $page, string $blang = 'en'): void
         <div class="bd-top-end">
             <button class="bd-icon-btn" id="bd-undo" title="ביטול (Ctrl+Z)" disabled>↶</button>
             <button class="bd-icon-btn" id="bd-redo" title="חזרה (Ctrl+Shift+Z)" disabled>↷</button>
+            <a class="bd-btn" href="<?= e(admin_url('pages', ['a' => 'content', 'id' => $page['id'], 'lang' => $blang])) ?>" data-leave>✍️ עריכת תוכן</a>
             <a class="bd-btn" href="<?= e($config['urls']['settings']) ?>" data-leave>הגדרות עמוד</a>
             <a class="bd-btn" href="<?= e($config['urls']['view']) ?>" target="_blank">צפייה באתר ↗</a>
             <button class="bd-btn bd-primary" id="bd-save">שמירה</button>
