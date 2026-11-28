@@ -323,3 +323,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 [dir=rtl] .skip:focus { right: 1rem; }
 [dir=rtl] .lightbox .lb-prev { left: auto; right: 1rem; }
 [dir=rtl] .lightbox .lb-next { right: auto; left: 1rem; }
+
+/* ===== Rich text (blog posts) ===== */
+.prose figure { margin: 2rem 0; }
+.prose figure img { width: 100%; border-radius: 12px; margin: 0; }
+.prose figcaption { color: var(--muted); font-size: .9rem; text-align: center; margin-top: .6rem; }
+.prose figcaption:empty { display: none; }
+.prose .video { margin: 2rem 0; }
+.prose u { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.prose pre { background: var(--surface-2); padding: 1rem; border-radius: 10px; overflow-x: auto; }

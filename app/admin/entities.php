@@ -78,7 +78,7 @@ function admin_entities(): array
             ],
         ],
         'posts' => [
-            'label' => 'חדשות ו-Devlog', 'singular' => 'פוסט', 'order' => 'published_at DESC, id DESC',
+            'label' => 'בלוג ועדכונים', 'singular' => 'פוסט', 'order' => 'published_at DESC, id DESC',
             'public' => 'news/', 'title_field' => 'title',
             'list' => ['title' => 'כותרת', 'category' => 'קטגוריה', 'published_at' => 'תאריך', 'published' => 'מפורסם'],
             'fields' => [
@@ -87,11 +87,11 @@ function admin_entities(): array
                 F('category', 'select', 'קטגוריה', ['options' => ['news' => 'חדשות', 'devlog' => 'Devlog', 'announcement' => 'הכרזה']]),
                 F('game_id', 'select', 'משחק קשור', ['options' => $gameOptions, 'help' => 'הפוסט יופיע גם בעמוד המשחק']),
                 F('excerpt', 'textarea', 'תקציר', ['help' => 'משפט או שניים לכרטיס ולשיתוף ברשתות', 'rows' => 2]),
-                F('body', 'markdown', 'תוכן', ['rows' => 16]),
+                F('body', 'richtext', 'תוכן הפוסט (אנגלית)', ['dir' => 'ltr']),
                 F('cover', 'image', 'תמונה ראשית'),
                 F('title_he', 'text', 'כותרת בעברית', ['group' => 'עברית', 'help' => 'שדה שנשאר ריק יוצג בעברית באנגלית']),
                 F('excerpt_he', 'textarea', 'תקציר בעברית', ['rows' => 2, 'group' => 'עברית']),
-                F('body_he', 'markdown', 'תוכן בעברית', ['rows' => 16, 'group' => 'עברית']),
+                F('body_he', 'richtext', 'תוכן הפוסט בעברית', ['group' => 'עברית', 'dir' => 'rtl']),
                 F('published_at', 'date', 'תאריך פרסום', ['default' => date('Y-m-d')]),
                 F('published', 'bool', 'מפורסם באתר', ['default' => 1]),
             ],

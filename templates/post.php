@@ -10,7 +10,7 @@
         <?php if (tr($post, 'excerpt')): ?><p class="lead muted"><?= e(tr($post, 'excerpt')) ?></p><?php endif; ?>
     </header>
     <?php if ($post['cover']): ?><div class="container article-cover"><img src="<?= e(asset($post['cover'])) ?>" alt=""></div><?php endif; ?>
-    <div class="container narrow prose"><?= md(tr($post, 'body')) ?></div>
+    <div class="container narrow prose"><?= rich(tr($post, 'body')) ?></div>
 </article>
 <?php if ($more): ?>
 <section class="section section-alt">

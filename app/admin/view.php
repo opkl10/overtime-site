@@ -8,7 +8,7 @@ function admin_head(string $title, string $active = ''): void
         'dashboard'   => 'לוח בקרה',
         'pages'       => 'עמודים ועיצוב',
         'games'       => 'משחקים',
-        'posts'       => 'חדשות ו-Devlog',
+        'posts'       => 'בלוג ועדכונים',
         'team'        => 'צוות',
         'jobs'        => 'משרות',
         'messages'    => 'הודעות',
@@ -57,6 +57,8 @@ function admin_foot(): void
     ?>
     </main>
 </div>
+<script>window.RTE_UPLOAD_URL = <?= json_encode(admin_url('upload')) ?>;</script>
+<script src="<?= e(asset('assets/js/rte.js')) ?>"></script>
 <script src="<?= e(asset('assets/js/admin.js')) ?>"></script>
 </body>
 </html><?php
@@ -139,7 +141,7 @@ function view_dashboard(): void
             <div class="quick">
                 <?php $homeId = (int)(row('pages', ['is_home' => 1])['id'] ?? 0); ?>
                 <a class="btn btn-primary" href="<?= e(admin_url('pages', ['a' => 'builder', 'id' => $homeId])) ?>">🎨 עיצוב דף הבית</a>
-                <a class="btn" href="<?= e(admin_url('posts', ['a' => 'new'])) ?>">+ פוסט חדש</a>
+                <a class="btn" href="<?= e(admin_url('posts', ['a' => 'new'])) ?>">✍️ פוסט חדש בבלוג</a>
                 <a class="btn" href="<?= e(admin_url('games', ['a' => 'new'])) ?>">+ משחק חדש</a>
                 <a class="btn" href="<?= e(admin_url('jobs', ['a' => 'new'])) ?>">+ משרה חדשה</a>
                 <a class="btn" href="<?= e(admin_url('settings')) ?>">עריכת מיתוג והגדרות</a>
@@ -275,6 +277,9 @@ function render_field(array $f, $value, ?string $error): void
         switch ($f['type']) {
             case 'textarea':
                 echo '<textarea id="' . e($id) . '" name="' . e($n) . '" rows="' . (int)($f['rows'] ?? 4) . '"' . $req . '>' . e($value) . '</textarea>';
+                break;
+            case 'richtext':
+                echo '<textarea class="rte-source" id="' . e($id) . '" name="' . e($n) . '" dir="' . e($f['dir'] ?? 'auto') . '">' . e(to_editor_html($value)) . '</textarea>';
                 break;
             case 'markdown':
                 echo '<textarea class="md" dir="auto" id="' . e($id) . '" name="' . e($n) . '" rows="' . (int)($f['rows'] ?? 10) . '"' . $req . '>' . e($value) . '</textarea>';

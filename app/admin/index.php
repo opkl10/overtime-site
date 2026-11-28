@@ -416,6 +416,9 @@ function collect_fields(array $fields, array $existing, ?string $table, ?int $id
                 }
                 $data[$n] = json_encode($list, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                 break;
+            case 'richtext':
+                $data[$n] = sanitize_html(mb_substr((string)($_POST[$n] ?? ''), 0, 300000));
+                break;
             default: // text, textarea, markdown
                 $data[$n] = $v;
         }
