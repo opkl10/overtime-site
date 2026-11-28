@@ -27,7 +27,7 @@ function block_types(): array
             $align,
         ]],
         'text' => ['label' => 'טקסט', 'icon' => '¶', 'group' => 'basic', 'fields' => [
-            bf('body', 'markdown', 'טקסט', ['default' => "Write something here.\n\nUse **bold**, *italic*, [links](https://example.com) and lists."]),
+            bf('body', 'richtext', 'טקסט', ['default' => '<p>Write something here. Use the toolbar for <strong>bold</strong>, <em>italic</em>, links, lists, images and video.</p>']),
             $align,
         ]],
         'image' => ['label' => 'תמונה', 'icon' => '🖼', 'group' => 'basic', 'fields' => [
@@ -51,7 +51,7 @@ function block_types(): array
         'image_text' => ['label' => 'תמונה + טקסט', 'icon' => '◧', 'group' => 'basic', 'fields' => [
             bf('image', 'image', 'תמונה', ['default' => '']),
             bf('title', 'text', 'כותרת', ['default' => 'A title for this section']),
-            bf('body', 'markdown', 'טקסט', ['default' => 'Tell your story here.']),
+            bf('body', 'richtext', 'טקסט', ['default' => '<p>Tell your story here.</p>']),
             bf('btn_text', 'text', 'טקסט כפתור', ['default' => '']),
             bf('btn_url', 'url', 'קישור כפתור', ['default' => '']),
             bf('side', 'select', 'צד התמונה', ['options' => ['left' => 'בתחילת השורה', 'right' => 'בסוף השורה'], 'default' => 'left']),
@@ -181,6 +181,24 @@ function block_defaults(string $type): array
     return array_merge($d, block_style_defaults($type));
 }
 
+/** Hebrew starting texts for new blocks (used by the editor in Hebrew mode). */
+function block_defaults_he(string $type): array
+{
+    $he = [
+        'heading'    => ['text' => 'כותרת חדשה'],
+        'text'       => ['body' => '<p>כתבו כאן. בסרגל הכלים יש <strong>הדגשה</strong>, <em>נטוי</em>, קישורים, רשימות, תמונות וסרטונים.</p>'],
+        'button'     => ['text' => 'לחצו כאן'],
+        'image_text' => ['title' => 'כותרת לחלק הזה', 'body' => '<p>ספרו כאן את הסיפור שלכם.</p>'],
+        'hero'       => ['title' => 'כותרת גדולה ומרשימה', 'text' => 'משפט קצר שמסביר למה כדאי להישאר.', 'btn1_text' => 'למידע נוסף'],
+        'features'   => ['items' => "אווירה | עולמות עשירים בפרטים.
+סיפור | עלילה שמגיבה לבחירות שלכם.
+סאונד | עיצוב שמע שמחזיק במתח."],
+        'cta'        => ['title' => 'מוכנים לשחק?', 'btn_text' => 'הוסיפו לרשימת המשאלות'],
+        'gallery'    => [], 'video' => [],
+    ];
+    return array_merge(block_defaults($type), $he[$type] ?? []);
+}
+
 function new_block(string $type, array $data = []): array
 {
     return ['id' => bin2hex(random_bytes(5)), 'type' => $type, 'data' => array_merge(block_defaults($type), $data)];
@@ -221,6 +239,7 @@ function sanitize_block_value(array $f, $v, $default)
         case 'text':     return trim($str($v, 300));
         case 'textarea': return $str($v, 3000);
         case 'markdown': return $str($v, 30000);
+        case 'richtext': return is_string($v) ? to_editor_html(mb_substr($v, 0, 100000)) : '';
         case 'url':
             $v = trim($str($v, 500));
             return ($v === '' || preg_match('#^(https?://|/|\#|mailto:)[^\s<>"]*$#i', $v)) ? $v : '';

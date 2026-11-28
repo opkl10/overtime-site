@@ -70,7 +70,7 @@ function blk_heading(array $d): string
 
 function blk_text(array $d): string
 {
-    $md = md($d['body']);
+    $md = rich($d['body']);
     return $md === '' ? '' : '<div class="prose ta-' . e($d['align']) . '">' . $md . '</div>';
 }
 
@@ -93,7 +93,7 @@ function blk_image_text(array $d): string
     $img = $d['image'] !== '' ? '<img class="rounded" src="' . e(asset($d['image'])) . '" alt="" loading="lazy">' : '<div class="placeholder rounded ratio"><span>' . e(t('Image')) . '</span></div>';
     return '<div class="blk-split side-' . e($d['side']) . '"><div class="blk-split-media">' . $img . '</div><div>'
         . ($d['title'] !== '' ? '<h2>' . e($d['title']) . '</h2>' : '')
-        . '<div class="prose">' . md($d['body']) . '</div>'
+        . '<div class="prose">' . rich($d['body']) . '</div>'
         . blk_btns([[$d['btn_text'], $d['btn_url'], 'primary', false]])
         . '</div></div>';
 }
@@ -265,7 +265,7 @@ function blk_jobs(array $d): string
 
 function blk_about(array $d): string
 {
-    $about = md(setting_t('about'));
+    $about = rich(setting_t('about'));
     if ($about === '') return '';
     return '<h2 class="blk-title">' . e($d['title'] !== '' ? $d['title'] : setting_t('studio_name')) . '</h2><div class="prose">' . $about . '</div>';
 }

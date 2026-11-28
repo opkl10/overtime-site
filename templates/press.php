@@ -3,8 +3,8 @@
     <div class="container game-layout">
         <div class="prose">
             <h2><?= e(t('About ') . setting_t('studio_name')) ?></h2>
-            <?= md(setting_t('about')) ?>
-            <?= md(setting_t('press_description')) ?>
+            <?= rich(setting_t('about')) ?>
+            <?= rich(setting_t('press_description')) ?>
         </div>
         <aside class="facts">
             <dl>
@@ -29,8 +29,8 @@
         <div class="game-layout">
             <div class="prose">
                 <?php if (tr($g, 'tagline')): ?><p class="lead"><?= e(tr($g, 'tagline')) ?></p><?php endif; ?>
-                <?= md(tr($g, 'description')) ?>
-                <?php if (trim(tr($g, 'features'))): ?><h3><?= e(t('Features')) ?></h3><?= md(tr($g, 'features')) ?><?php endif; ?>
+                <?= rich(tr($g, 'description')) ?>
+                <?php if (trim(tr($g, 'features'))): ?><h3><?= e(t('Features')) ?></h3><?= rich(tr($g, 'features')) ?><?php endif; ?>
             </div>
             <aside class="facts">
                 <dl>

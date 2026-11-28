@@ -279,7 +279,8 @@ function render_field(array $f, $value, ?string $error): void
                 echo '<textarea id="' . e($id) . '" name="' . e($n) . '" rows="' . (int)($f['rows'] ?? 4) . '"' . $req . '>' . e($value) . '</textarea>';
                 break;
             case 'richtext':
-                echo '<textarea class="rte-source" id="' . e($id) . '" name="' . e($n) . '" dir="' . e($f['dir'] ?? 'auto') . '">' . e(to_editor_html($value)) . '</textarea>';
+                $rdir = $f['dir'] ?? (str_ends_with($n, '_he') ? 'rtl' : 'ltr');
+                echo '<textarea class="rte-source" id="' . e($id) . '" name="' . e($n) . '" dir="' . e($rdir) . '">' . e(to_editor_html($value)) . '</textarea>';
                 break;
             case 'markdown':
                 echo '<textarea class="md" dir="auto" id="' . e($id) . '" name="' . e($n) . '" rows="' . (int)($f['rows'] ?? 10) . '"' . $req . '>' . e($value) . '</textarea>';

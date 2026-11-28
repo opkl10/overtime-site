@@ -9,7 +9,8 @@ function view_builder(array $page, string $blang = 'en'): void
 
     $types = [];
     foreach (block_types() as $k => $t) {
-        $types[$k] = ['label' => $t['label'], 'icon' => $t['icon'], 'group' => $t['group'], 'fields' => $t['fields'], 'defaults' => block_defaults($k)];
+        $types[$k] = ['label' => $t['label'], 'icon' => $t['icon'], 'group' => $t['group'], 'fields' => $t['fields'],
+            'defaults' => $blang === 'he' ? block_defaults_he($k) : block_defaults($k)];
     }
     $config = [
         'page'     => ['id' => (int)$page['id'], 'title' => $page['title'], 'isHome' => (bool)$page['is_home']],
@@ -120,6 +121,7 @@ function view_builder(array $page, string $blang = 'en'): void
 </div>
 <div class="bd-toast" id="bd-toast" hidden></div>
 <script>window.BUILDER = <?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
+<script src="<?= e(asset('assets/js/rte.js')) ?>"></script>
 <script src="<?= e(asset('assets/js/builder.js')) ?>"></script>
 </body>
 </html><?php

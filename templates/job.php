@@ -7,7 +7,7 @@
             <?php foreach (array_filter([tr($job, 'department'), tr($job, 'location'), job_types()[$job['type']] ?? '']) as $tg): ?><span class="tag"><?= e($tg) ?></span><?php endforeach; ?>
         </div>
     </header>
-    <div class="container narrow prose"><?= md(tr($job, 'description')) ?></div>
+    <div class="container narrow prose"><?= rich(tr($job, 'description')) ?></div>
     <div class="container narrow btn-row">
         <?php if ($job['apply_url']): ?>
             <a class="btn btn-primary" href="<?= e($job['apply_url']) ?>" target="_blank" rel="noopener"><?= e(t('Apply now')) ?></a>

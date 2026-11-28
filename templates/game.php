@@ -33,10 +33,10 @@ $title = tr($game, 'title');
             <?php if ($embed): ?>
                 <div class="video" id="trailer"><iframe src="<?= e($embed) ?>" title="<?= e($title . ' ' . t('trailer')) ?>" loading="lazy" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>
             <?php endif; ?>
-            <div class="prose"><?= md(tr($game, 'description')) ?></div>
+            <div class="prose"><?= rich(tr($game, 'description')) ?></div>
             <?php if (trim(tr($game, 'features'))): ?>
                 <h2><?= e(t('Features')) ?></h2>
-                <div class="prose features"><?= md(tr($game, 'features')) ?></div>
+                <div class="prose features"><?= rich(tr($game, 'features')) ?></div>
             <?php endif; ?>
         </div>
         <aside class="facts">

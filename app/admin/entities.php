@@ -46,8 +46,8 @@ function admin_entities(): array
                 F('release_date', 'text', 'תאריך יציאה', ['help' => 'טקסט חופשי: "2026", "Q3 2026", "TBA", "Out now"', 'group' => 'פרטים בסיסיים']),
                 F('platforms', 'text', 'פלטפורמות', ['help' => 'לדוגמה: PC, PlayStation 5, Xbox Series X|S', 'group' => 'פרטים בסיסיים']),
 
-                F('description', 'markdown', 'תיאור המשחק', ['group' => 'תוכן']),
-                F('features', 'markdown', "פיצ'רים", ['help' => 'שורה לכל פיצ\'ר, כל שורה מתחילה ב- (מקף ורווח)', 'group' => 'תוכן', 'rows' => 6]),
+                F('description', 'richtext', 'תיאור המשחק', ['group' => 'תוכן']),
+                F('features', 'richtext', "פיצ'רים", ['help' => "רשימה (כפתור •≡) עם פריט לכל פיצ'ר", 'group' => 'תוכן']),
                 F('trailer_url', 'url', 'קישור לטריילר', ['help' => 'קישור YouTube או Vimeo, והטריילר יוטמע בעמוד', 'group' => 'תוכן']),
 
                 F('cover', 'image', 'תמונת כרטיס', ['help' => 'מוצגת ברשימת המשחקים. יחס 16:9, לפחות 1280×720', 'group' => 'מדיה']),
@@ -69,8 +69,8 @@ function admin_entities(): array
                 F('tagline_he', 'text', 'משפט מפתח בעברית', ['group' => 'עברית']),
                 F('genre_he', 'text', "ז'אנר בעברית", ['group' => 'עברית']),
                 F('release_date_he', 'text', 'תאריך יציאה בעברית', ['group' => 'עברית']),
-                F('description_he', 'markdown', 'תיאור המשחק בעברית', ['group' => 'עברית']),
-                F('features_he', 'markdown', "פיצ'רים בעברית", ['group' => 'עברית', 'rows' => 6]),
+                F('description_he', 'richtext', 'תיאור המשחק בעברית', ['group' => 'עברית']),
+                F('features_he', 'richtext', "פיצ'רים בעברית", ['group' => 'עברית', 'rows' => 6]),
 
                 F('published', 'bool', 'מפורסם באתר', ['group' => 'פרסום', 'default' => 1]),
                 F('featured', 'bool', 'המשחק הראשי בעמוד הבית', ['group' => 'פרסום']),
@@ -124,13 +124,13 @@ function admin_entities(): array
                 F('location', 'text', 'מיקום', ['help' => 'Remote, Tel Aviv, Hybrid...']),
                 F('type', 'select', 'היקף', ['options' => ['full_time' => 'משרה מלאה', 'part_time' => 'משרה חלקית', 'contract' => 'פרילנס / חוזה', 'internship' => 'התמחות']]),
                 F('summary', 'textarea', 'תקציר', ['rows' => 2]),
-                F('description', 'markdown', 'תיאור המשרה', ['rows' => 14]),
+                F('description', 'richtext', 'תיאור המשרה', ['rows' => 14]),
                 F('apply_url', 'url', 'קישור להגשת מועמדות', ['help' => 'השאירו ריק כדי שמועמדים יפנו דרך טופס יצירת הקשר באתר']),
                 F('title_he', 'text', 'שם המשרה בעברית', ['group' => 'עברית']),
                 F('department_he', 'text', 'מחלקה בעברית', ['group' => 'עברית']),
                 F('location_he', 'text', 'מיקום בעברית', ['group' => 'עברית']),
                 F('summary_he', 'textarea', 'תקציר בעברית', ['rows' => 2, 'group' => 'עברית']),
-                F('description_he', 'markdown', 'תיאור המשרה בעברית', ['rows' => 14, 'group' => 'עברית']),
+                F('description_he', 'richtext', 'תיאור המשרה בעברית', ['rows' => 14, 'group' => 'עברית']),
                 F('sort_order', 'number', 'סדר תצוגה'),
                 F('published', 'bool', 'משרה פתוחה (מוצגת באתר)', ['default' => 1]),
             ],
@@ -150,7 +150,7 @@ function admin_settings_fields(): array
         F('og_image', 'image', 'תמונת שיתוף ברשתות', ['help' => '1200×630, מוצגת כשמשתפים קישור לאתר', 'group' => 'מיתוג']),
         F('meta_description', 'textarea', 'תיאור לגוגל', ['rows' => 2, 'group' => 'מיתוג']),
 
-        F('about', 'markdown', 'אודות הסטודיו', ['rows' => 6, 'group' => 'אודות']),
+        F('about', 'richtext', 'אודות הסטודיו', ['rows' => 6, 'group' => 'אודות']),
         F('founded', 'text', 'שנת הקמה', ['group' => 'אודות']),
         F('location', 'text', 'מיקום', ['group' => 'אודות']),
         F('team_size', 'text', 'גודל הצוות', ['group' => 'אודות']),
@@ -169,7 +169,7 @@ function admin_settings_fields(): array
         F('social_steam', 'url', 'דף המפתח ב-Steam', ['group' => 'רשתות חברתיות']),
 
         F('newsletter_text', 'text', 'טקסט הרשמה לניוזלטר', ['group' => 'טקסטים']),
-        F('press_description', 'markdown', 'טקסט לעמוד Press Kit', ['rows' => 4, 'group' => 'טקסטים']),
+        F('press_description', 'richtext', 'טקסט לעמוד Press Kit', ['rows' => 4, 'group' => 'טקסטים']),
         F('presskit_file', 'file', 'קובץ Press Kit כללי של הסטודיו (ZIP/PDF)', ['group' => 'טקסטים']),
         F('footer_text', 'text', 'טקסט בתחתית האתר', ['group' => 'טקסטים']),
 
@@ -178,10 +178,10 @@ function admin_settings_fields(): array
         F('studio_name_he', 'text', 'שם הסטודיו בעברית', ['group' => 'עברית', 'help' => 'כל שדה שנשאר ריק יוצג בעברית באנגלית']),
         F('tagline_he', 'text', 'סלוגן בעברית', ['group' => 'עברית']),
         F('meta_description_he', 'textarea', 'תיאור לגוגל בעברית', ['rows' => 2, 'group' => 'עברית']),
-        F('about_he', 'markdown', 'אודות הסטודיו בעברית', ['rows' => 6, 'group' => 'עברית']),
+        F('about_he', 'richtext', 'אודות הסטודיו בעברית', ['rows' => 6, 'group' => 'עברית']),
         F('location_he', 'text', 'מיקום בעברית', ['group' => 'עברית']),
         F('newsletter_text_he', 'text', 'טקסט הרשמה לניוזלטר בעברית', ['group' => 'עברית']),
-        F('press_description_he', 'markdown', 'טקסט Press Kit בעברית', ['rows' => 4, 'group' => 'עברית']),
+        F('press_description_he', 'richtext', 'טקסט Press Kit בעברית', ['rows' => 4, 'group' => 'עברית']),
         F('footer_text_he', 'text', 'טקסט בתחתית האתר בעברית', ['group' => 'עברית']),
     ];
 }

@@ -4,9 +4,6 @@
 (function () {
   'use strict';
   var sources = document.querySelectorAll('textarea.rte-source');
-  if (!sources.length) return;
-  var CSRF = (document.querySelector('input[name="_csrf"]') || {}).value || '';
-  var UPLOAD = window.RTE_UPLOAD_URL || '';
 
   var ALLOWED = { P:1, H2:1, H3:1, H4:1, BLOCKQUOTE:1, UL:1, OL:1, LI:1, BR:1, HR:1, STRONG:1, B:1, EM:1, I:1, U:1, S:1, DEL:1,
     CODE:1, PRE:1, A:1, IMG:1, FIGURE:1, FIGCAPTION:1, DIV:1, IFRAME:1 };
@@ -59,7 +56,11 @@
     return b;
   }
 
-  Array.prototype.forEach.call(sources, function (ta) {
+  /** Turn a textarea into a visual editor. opts: {csrf, upload, compact} */
+  function attach(ta, opts) {
+    opts = opts || {};
+    var csrf = opts.csrf || (document.querySelector('input[name="_csrf"]') || {}).value || '';
+    var upload = opts.upload || window.RTE_UPLOAD_URL || '';
     var dir = ta.getAttribute('dir') || 'auto';
     var wrap = document.createElement('div');
     wrap.className = 'rte';
@@ -153,9 +154,9 @@
         status.textContent = 'מעלה תמונה…';
         wrap.classList.add('busy');
         var fd = new FormData();
-        fd.append('_csrf', CSRF);
+        fd.append('_csrf', csrf);
         fd.append('file', file);
-        fetch(UPLOAD, { method: 'POST', body: fd, credentials: 'same-origin' })
+        fetch(upload, { method: 'POST', body: fd, credentials: 'same-origin' })
           .then(function (r) { return r.json(); })
           .then(function (j) {
             if (!j.ok) throw new Error(j.error || 'ההעלאה נכשלה');
@@ -239,6 +240,11 @@
     var form = ta.form;
     if (form) form.addEventListener('submit', function () { if (sourceMode) toggleSource(); sync(); });
     document.execCommand('defaultParagraphSeparator', false, 'p');
+    if (opts.compact) wrap.classList.add('rte-compact');
     sync(true);
-  });
+    return { wrap: wrap, area: ed, sync: sync };
+  }
+
+  window.RTE = { attach: attach };
+  Array.prototype.forEach.call(sources, function (ta) { attach(ta); });
 })();

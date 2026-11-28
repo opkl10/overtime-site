@@ -40,7 +40,7 @@
   function blockSummary(b) {
     var d = b.data || {};
     var s = d.title || d.text || d.eyebrow || '';
-    if (!s && d.body) s = String(d.body).replace(/[#*_\[\]()>`-]/g, '').trim();
+    if (!s && d.body) s = String(d.body).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/[#*_\[\]()>`-]/g, '').replace(/\s+/g, ' ').trim();
     if (!s && b.type === 'game_hero' || !s && b.type === 'game_media') {
       var g = C.games.filter(function (x) { return x.value === (d.game || ''); })[0];
       s = g ? g.label : '';
@@ -406,6 +406,13 @@
     var onText = function (e) { setField(f.name, e.target.value, true); };
 
     switch (f.type) {
+      case 'richtext':
+        input = h('textarea', { id: id, dir: C.lang === 'he' ? 'rtl' : 'ltr', oninput: onText });
+        input.value = v || '';
+        row.appendChild(label);
+        row.appendChild(input);
+        if (window.RTE) window.RTE.attach(input, { csrf: C.csrf, upload: C.urls.upload, compact: true });
+        return withHelp(row, f);
       case 'textarea':
       case 'markdown':
         input = h('textarea', { id: id, rows: f.rows || (f.type === 'markdown' ? 8 : 3), dir: 'auto', oninput: onText });
