@@ -168,3 +168,21 @@ textarea.md { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 .rte-code { width: 100%; min-height: 360px; border: 0 !important; border-radius: 0 !important; font: 13px/1.6 ui-monospace, Menlo, monospace !important; direction: ltr; padding: 14px !important; }
 .rte-status { padding: 5px 12px; font-size: 12px; color: #8a8fa3; border-top: 1px solid #eef0f5; text-align: end; }
 .rte.busy { opacity: .6; pointer-events: none; }
+
+/* ===== Site design page ===== */
+.dz { display: grid; grid-template-columns: 400px 1fr; gap: 1.25rem; align-items: start; }
+.dz-controls fieldset.card { padding: 1rem 1.1rem; }
+.dz-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dz-chip { display: inline-flex !important; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; font-weight: 500 !important; font-size: .88rem; background: #fff; margin: 0 !important; }
+.dz-chip input { position: absolute; opacity: 0; width: 0; }
+.dz-chip:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, #fff); color: #111; font-weight: 700 !important; }
+.dz-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dz-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid; display: inline-block; }
+.dz-preview { position: sticky; top: 1rem; background: #e9ebf1; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.dz-preview-bar { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .6rem .8rem; background: #fff; border-bottom: 1px solid var(--border); }
+.dz-preview-bar select { width: auto; }
+.dz-devices { display: flex; gap: 4px; }
+.dz-devices .active { border-color: var(--accent); }
+.dz-frame-wrap { margin: 0 auto; height: calc(100vh - 140px); transition: max-width .2s; }
+#dz-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+@media (max-width: 1100px) { .dz { grid-template-columns: 1fr; } .dz-preview { position: static; } .dz-frame-wrap { height: 70vh; } }

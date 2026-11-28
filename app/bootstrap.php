@@ -47,6 +47,7 @@ require ROOT . '/app/i18n.php';
 require ROOT . '/app/markdown.php';
 require ROOT . '/app/richtext.php';
 require ROOT . '/app/blocks.php';
+require ROOT . '/app/design.php';
 require ROOT . '/app/updater.php';
 
 store_ready(); // creates /data with sample content on first visit

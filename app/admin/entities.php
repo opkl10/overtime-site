@@ -19,15 +19,15 @@ function admin_entities(): array
 
     return [
         'pages' => [
-            'label' => 'עמודים ועיצוב', 'singular' => 'עמוד', 'order' => 'is_home DESC, sort_order, id',
+            'label' => 'עמודים', 'singular' => 'עמוד', 'order' => 'is_home DESC, sort_order, id',
             'public' => '', 'title_field' => 'title', 'builder' => true,
             'list' => ['title' => 'שם', 'slug' => 'כתובת', 'in_nav' => 'בתפריט', 'published' => 'מפורסם'],
             'fields' => [
                 F('title', 'text', 'שם העמוד', ['required' => true, 'help' => 'מופיע בתפריט ובלשונית הדפדפן']),
                 F('slug', 'slug', 'כתובת בעמוד (slug)', ['help' => 'לדוגמה: about → yoursite.com/about']),
                 F('meta_description', 'textarea', 'תיאור לגוגל', ['rows' => 2]),
-                F('title_he', 'text', 'שם העמוד בעברית', ['group' => 'עברית']),
-                F('meta_description_he', 'textarea', 'תיאור לגוגל בעברית', ['rows' => 2, 'group' => 'עברית']),
+                F('title_en', 'text', 'שם העמוד באנגלית', ['group' => 'English']),
+                F('meta_description_en', 'textarea', 'תיאור לגוגל באנגלית', ['rows' => 2, 'group' => 'English']),
                 F('in_nav', 'bool', 'להציג בתפריט העליון', ['default' => 1]),
                 F('published', 'bool', 'מפורסם באתר', ['default' => 1]),
                 F('sort_order', 'number', 'סדר בתפריט'),
@@ -65,12 +65,12 @@ function admin_entities(): array
                 F('appstore_url', 'url', 'App Store', ['group' => 'חנויות']),
                 F('googleplay_url', 'url', 'Google Play', ['group' => 'חנויות']),
 
-                F('title_he', 'text', 'שם המשחק בעברית', ['group' => 'עברית', 'help' => 'כל שדה שנשאר ריק יוצג בעברית באנגלית']),
-                F('tagline_he', 'text', 'משפט מפתח בעברית', ['group' => 'עברית']),
-                F('genre_he', 'text', "ז'אנר בעברית", ['group' => 'עברית']),
-                F('release_date_he', 'text', 'תאריך יציאה בעברית', ['group' => 'עברית']),
-                F('description_he', 'richtext', 'תיאור המשחק בעברית', ['group' => 'עברית']),
-                F('features_he', 'richtext', "פיצ'רים בעברית", ['group' => 'עברית', 'rows' => 6]),
+                F('title_en', 'text', 'שם המשחק באנגלית', ['group' => 'English', 'help' => 'כל שדה שנשאר ריק יוצג באנגלית באנגלית']),
+                F('tagline_en', 'text', 'משפט מפתח באנגלית', ['group' => 'English']),
+                F('genre_en', 'text', "ז'אנר באנגלית", ['group' => 'English']),
+                F('release_date_en', 'text', 'תאריך יציאה באנגלית', ['group' => 'English']),
+                F('description_en', 'richtext', 'תיאור המשחק באנגלית', ['group' => 'English']),
+                F('features_en', 'richtext', "פיצ'רים באנגלית", ['group' => 'English', 'rows' => 6]),
 
                 F('published', 'bool', 'מפורסם באתר', ['group' => 'פרסום', 'default' => 1]),
                 F('featured', 'bool', 'המשחק הראשי בעמוד הבית', ['group' => 'פרסום']),
@@ -87,11 +87,11 @@ function admin_entities(): array
                 F('category', 'select', 'קטגוריה', ['options' => ['news' => 'חדשות', 'devlog' => 'Devlog', 'announcement' => 'הכרזה']]),
                 F('game_id', 'select', 'משחק קשור', ['options' => $gameOptions, 'help' => 'הפוסט יופיע גם בעמוד המשחק']),
                 F('excerpt', 'textarea', 'תקציר', ['help' => 'משפט או שניים לכרטיס ולשיתוף ברשתות', 'rows' => 2]),
-                F('body', 'richtext', 'תוכן הפוסט (אנגלית)', ['dir' => 'ltr']),
+                F('body', 'richtext', 'תוכן הפוסט', ['dir' => 'rtl']),
                 F('cover', 'image', 'תמונה ראשית'),
-                F('title_he', 'text', 'כותרת בעברית', ['group' => 'עברית', 'help' => 'שדה שנשאר ריק יוצג בעברית באנגלית']),
-                F('excerpt_he', 'textarea', 'תקציר בעברית', ['rows' => 2, 'group' => 'עברית']),
-                F('body_he', 'richtext', 'תוכן הפוסט בעברית', ['group' => 'עברית', 'dir' => 'rtl']),
+                F('title_en', 'text', 'כותרת באנגלית', ['group' => 'English', 'help' => 'שדה שנשאר ריק יוצג באנגלית באנגלית']),
+                F('excerpt_en', 'textarea', 'תקציר באנגלית', ['rows' => 2, 'group' => 'English']),
+                F('body_en', 'richtext', 'תוכן הפוסט באנגלית', ['group' => 'English', 'dir' => 'ltr']),
                 F('published_at', 'date', 'תאריך פרסום', ['default' => date('Y-m-d')]),
                 F('published', 'bool', 'מפורסם באתר', ['default' => 1]),
             ],
@@ -106,9 +106,9 @@ function admin_entities(): array
                 F('bio', 'textarea', 'כמה מילים', ['rows' => 3]),
                 F('photo', 'image', 'תמונה', ['help' => 'ריבועית, לפחות 400×400']),
                 F('link_url', 'url', 'קישור (פורטפוליו, LinkedIn, ArtStation)'),
-                F('name_he', 'text', 'שם בעברית', ['group' => 'עברית']),
-                F('role_he', 'text', 'תפקיד בעברית', ['group' => 'עברית']),
-                F('bio_he', 'textarea', 'כמה מילים בעברית', ['rows' => 3, 'group' => 'עברית']),
+                F('name_en', 'text', 'שם באנגלית', ['group' => 'English']),
+                F('role_en', 'text', 'תפקיד באנגלית', ['group' => 'English']),
+                F('bio_en', 'textarea', 'כמה מילים באנגלית', ['rows' => 3, 'group' => 'English']),
                 F('sort_order', 'number', 'סדר תצוגה'),
                 F('published', 'bool', 'מוצג באתר', ['default' => 1]),
             ],
@@ -126,11 +126,11 @@ function admin_entities(): array
                 F('summary', 'textarea', 'תקציר', ['rows' => 2]),
                 F('description', 'richtext', 'תיאור המשרה', ['rows' => 14]),
                 F('apply_url', 'url', 'קישור להגשת מועמדות', ['help' => 'השאירו ריק כדי שמועמדים יפנו דרך טופס יצירת הקשר באתר']),
-                F('title_he', 'text', 'שם המשרה בעברית', ['group' => 'עברית']),
-                F('department_he', 'text', 'מחלקה בעברית', ['group' => 'עברית']),
-                F('location_he', 'text', 'מיקום בעברית', ['group' => 'עברית']),
-                F('summary_he', 'textarea', 'תקציר בעברית', ['rows' => 2, 'group' => 'עברית']),
-                F('description_he', 'richtext', 'תיאור המשרה בעברית', ['rows' => 14, 'group' => 'עברית']),
+                F('title_en', 'text', 'שם המשרה באנגלית', ['group' => 'English']),
+                F('department_en', 'text', 'מחלקה באנגלית', ['group' => 'English']),
+                F('location_en', 'text', 'מיקום באנגלית', ['group' => 'English']),
+                F('summary_en', 'textarea', 'תקציר באנגלית', ['rows' => 2, 'group' => 'English']),
+                F('description_en', 'richtext', 'תיאור המשרה באנגלית', ['rows' => 14, 'group' => 'English']),
                 F('sort_order', 'number', 'סדר תצוגה'),
                 F('published', 'bool', 'משרה פתוחה (מוצגת באתר)', ['default' => 1]),
             ],
@@ -142,13 +142,9 @@ function admin_settings_fields(): array
 {
     $games = ['' => '— אוטומטי —'];
     return [
-        F('studio_name', 'text', 'שם הסטודיו', ['required' => true, 'group' => 'מיתוג']),
-        F('tagline', 'text', 'סלוגן', ['group' => 'מיתוג']),
-        F('logo', 'image', 'לוגו הסטודיו', ['help' => 'PNG שקוף, מוצג בתפריט העליון. אם אין, יוצג השם', 'group' => 'מיתוג']),
-        F('favicon', 'image', 'Favicon (אייקון לשונית)', ['help' => 'PNG ריבועי, 512×512', 'group' => 'מיתוג']),
-        F('accent_color', 'color', 'צבע מותג', ['help' => 'צבע הכפתורים וההדגשות באתר', 'group' => 'מיתוג']),
-        F('og_image', 'image', 'תמונת שיתוף ברשתות', ['help' => '1200×630, מוצגת כשמשתפים קישור לאתר', 'group' => 'מיתוג']),
-        F('meta_description', 'textarea', 'תיאור לגוגל', ['rows' => 2, 'group' => 'מיתוג']),
+        F('studio_name', 'text', 'שם הסטודיו', ['required' => true, 'group' => 'פרטי האתר']),
+        F('tagline', 'text', 'סלוגן', ['group' => 'פרטי האתר']),
+        F('meta_description', 'textarea', 'תיאור לגוגל', ['rows' => 2, 'group' => 'פרטי האתר']),
 
         F('about', 'richtext', 'אודות הסטודיו', ['rows' => 6, 'group' => 'אודות']),
         F('founded', 'text', 'שנת הקמה', ['group' => 'אודות']),
@@ -173,15 +169,26 @@ function admin_settings_fields(): array
         F('presskit_file', 'file', 'קובץ Press Kit כללי של הסטודיו (ZIP/PDF)', ['group' => 'טקסטים']),
         F('footer_text', 'text', 'טקסט בתחתית האתר', ['group' => 'טקסטים']),
 
-        F('default_lang', 'select', 'השפה הראשית של האתר', ['group' => 'עברית', 'options' => ['he' => 'עברית (אנגלית בכתובות /en)', 'en' => 'אנגלית (עברית בכתובות /he)'], 'default' => 'he']),
-        F('lang_he', 'bool', 'אתר דו-לשוני: להציג גם את השפה השנייה עם כפתור החלפה', ['group' => 'עברית', 'default' => 1]),
-        F('studio_name_he', 'text', 'שם הסטודיו בעברית', ['group' => 'עברית', 'help' => 'כל שדה שנשאר ריק יוצג בעברית באנגלית']),
-        F('tagline_he', 'text', 'סלוגן בעברית', ['group' => 'עברית']),
-        F('meta_description_he', 'textarea', 'תיאור לגוגל בעברית', ['rows' => 2, 'group' => 'עברית']),
-        F('about_he', 'richtext', 'אודות הסטודיו בעברית', ['rows' => 6, 'group' => 'עברית']),
-        F('location_he', 'text', 'מיקום בעברית', ['group' => 'עברית']),
-        F('newsletter_text_he', 'text', 'טקסט הרשמה לניוזלטר בעברית', ['group' => 'עברית']),
-        F('press_description_he', 'richtext', 'טקסט Press Kit בעברית', ['rows' => 4, 'group' => 'עברית']),
-        F('footer_text_he', 'text', 'טקסט בתחתית האתר בעברית', ['group' => 'עברית']),
+        F('default_lang', 'select', 'השפה הראשית של האתר', ['group' => 'שפות', 'options' => ['he' => 'עברית (אנגלית בכתובות /en)', 'en' => 'אנגלית (עברית בכתובות /he)'], 'default' => 'he']),
+        F('lang_en', 'bool', 'אתר דו-לשוני: להציג גם את השפה השנייה עם כפתור החלפה', ['group' => 'English', 'default' => 1]),
+        F('studio_name_en', 'text', 'שם הסטודיו באנגלית', ['group' => 'English', 'help' => 'כל שדה שנשאר ריק יוצג באנגלית באנגלית']),
+        F('tagline_en', 'text', 'סלוגן באנגלית', ['group' => 'English']),
+        F('meta_description_en', 'textarea', 'תיאור לגוגל באנגלית', ['rows' => 2, 'group' => 'English']),
+        F('about_en', 'richtext', 'אודות הסטודיו באנגלית', ['rows' => 6, 'group' => 'English']),
+        F('location_en', 'text', 'מיקום באנגלית', ['group' => 'English']),
+        F('newsletter_text_en', 'text', 'טקסט הרשמה לניוזלטר באנגלית', ['group' => 'English']),
+        F('press_description_en', 'richtext', 'טקסט Press Kit באנגלית', ['rows' => 4, 'group' => 'English']),
+        F('footer_text_en', 'text', 'טקסט בתחתית האתר באנגלית', ['group' => 'English']),
+    ];
+}
+
+
+/** Images on the design page (stored in the same settings as before). */
+function admin_design_image_fields(): array
+{
+    return [
+        F('logo', 'image', 'לוגו', ['help' => 'PNG שקוף. מוצג בכותרת העליונה. בלי לוגו יוצג שם הסטודיו']),
+        F('favicon', 'image', 'אייקון בלשונית הדפדפן', ['help' => 'PNG ריבועי, 512×512']),
+        F('og_image', 'image', 'תמונת שיתוף ברשתות', ['help' => '1200×630, מוצגת כשמשתפים קישור לאתר']),
     ];
 }

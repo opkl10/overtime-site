@@ -11,6 +11,7 @@ foreach (rows('pages', fn($r) => $r['published'] && $r['in_nav'] && !$r['is_home
 $otherLang = lang() === 'en' ? 'he' : 'en';
 $showSwitch = bilingual_enabled();
 $flashes = empty($builder_preview) ? take_flashes() : [];
+$design = design_render();
 ?><!doctype html>
 <html lang="<?= e(lang()) ?>" dir="<?= e(lang_dir()) ?>">
 <head>
@@ -31,9 +32,10 @@ $flashes = empty($builder_preview) ? take_flashes() : [];
 <?php endif; ?>
 <link rel="alternate" type="application/rss+xml" title="<?= e($studio) ?> News" href="<?= e(url('feed.xml')) ?>">
 <link rel="stylesheet" href="<?= e(asset('assets/css/site.css')) ?>">
-<style>:root{--accent:<?= accent_color() ?>}</style>
+<?= $design['font_link'] ?>
+<style><?= $design['css'] ?></style>
 </head>
-<body>
+<body class="<?= e($design['classes']) ?>">
 <a class="skip" href="#main"><?= e(t('Skip to content')) ?></a>
 <header class="site-header">
     <div class="container nav-inner">

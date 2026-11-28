@@ -16,7 +16,7 @@ function view_builder(array $page, string $blang = 'en'): void
         'page'     => ['id' => (int)$page['id'], 'title' => $page['title'], 'isHome' => (bool)$page['is_home']],
         'lang'     => $blang,
         'blocks'   => sanitize_blocks(page_blocks($page, $blang)),
-        'englishBlocks' => $blang === 'en' ? null : sanitize_blocks(page_blocks($page, 'en')),
+        'mainBlocks' => $blang === 'he' ? null : sanitize_blocks(page_blocks($page, 'he')),
         'copiedFromEnglish' => !$ownLayout,
         'types'    => $types,
         'style'    => block_style_fields(),
@@ -51,7 +51,7 @@ function view_builder(array $page, string $blang = 'en'): void
         </div>
         <div class="bd-langs" role="group" aria-label="שפה">
             <?php foreach (LANGS as $code => $info): ?>
-                <a class="bd-lang<?= $code === $blang ? ' active' : '' ?>" href="<?= e(admin_url('pages', ['a' => 'builder', 'id' => $page['id'], 'lang' => $code])) ?>" data-leave><?= $code === 'en' ? 'EN' : 'עב' ?></a>
+                <a class="bd-lang<?= $code === $blang ? ' active' : '' ?>" href="<?= e(admin_url('pages', ['a' => 'builder', 'id' => $page['id'], 'lang' => $code])) ?>" data-leave><?= $code === 'en' ? 'English' : 'עברית' ?></a>
             <?php endforeach; ?>
         </div>
         <div class="bd-devices" role="group" aria-label="תצוגה">
@@ -75,12 +75,12 @@ function view_builder(array $page, string $blang = 'en'): void
                 <button class="bd-tab active" data-tab="add">+ רכיבים</button>
                 <button class="bd-tab" data-tab="layers">☰ מבנה העמוד</button>
             </div>
-            <?php if ($blang !== 'en'): ?>
+            <?php if ($blang !== 'he'): ?>
             <div class="bd-langnote" id="bd-langnote">
-                <?php if (!$ownLayout): ?><p><strong>עיצוב העמוד בעברית.</strong> כרגע זה העתק של העיצוב באנגלית. ערכו את הטקסטים ושמרו, ואז לעמוד בעברית יהיה עיצוב משלו.</p>
-                <?php else: ?><p><strong>עיצוב העמוד בעברית.</strong> לעמוד יש עיצוב נפרד בעברית.</p><?php endif; ?>
-                <button class="bd-btn" id="bd-copy-en" type="button">העתקה מחדש מהאנגלית</button>
-                <p class="bd-hint">רכיבים כמו משחקים, חדשות וצוות מציגים אוטומטית את התוכן בעברית מהפאנל.</p>
+                <?php if (!$ownLayout): ?><p><strong>הגרסה באנגלית של העמוד.</strong> כרגע זה העתק של העמוד בעברית. תרגמו את הטקסטים ושמרו, ואז לעמוד באנגלית יהיה עיצוב משלו.</p>
+                <?php else: ?><p><strong>הגרסה באנגלית של העמוד.</strong> יש לה עיצוב נפרד.</p><?php endif; ?>
+                <button class="bd-btn" id="bd-copy-en" type="button">העתקה מחדש מהעברית</button>
+                <p class="bd-hint">רכיבים כמו משחקים, חדשות וצוות מציגים אוטומטית את התוכן באנגלית מהפאנל.</p>
             </div>
             <?php endif; ?>
             <div class="bd-tabpane" id="bd-pane-add">

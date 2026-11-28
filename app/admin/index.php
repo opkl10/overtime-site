@@ -99,7 +99,7 @@ if ($s === 'pages' && in_array($a, ['builder', 'preview', 'save'], true)) {
     if (!$page) { flash('error', 'העמוד לא נמצא.'); redirect(admin_url('pages')); }
     $blang = (string)($_GET['lang'] ?? default_lang());
     if (!isset(LANGS[$blang])) $blang = 'en';
-    $blocksField = $blang === 'en' ? 'blocks' : 'blocks_' . $blang;
+    $blocksField = $blang === 'he' ? 'blocks' : 'blocks_en';
 
     if ($a === 'builder') {
         require __DIR__ . '/builder_view.php';
@@ -284,6 +284,24 @@ case 'update':
     view_update($error);
     break;
 
+case 'design':
+    $imgFields = admin_design_image_fields();
+    $imgValues = [];
+    foreach ($imgFields as $f) $imgValues[$f['name']] = setting($f['name']);
+    $errors = [];
+    if ($post) {
+        csrf_check();
+        design_save($_POST);
+        [$data, $errors] = collect_fields($imgFields, $imgValues, null, null);
+        if (!$errors) {
+            foreach ($data as $k => $v) save_setting($k, (string)$v);
+            flash('success', 'העיצוב נשמר ומופיע עכשיו בכל האתר.');
+            redirect(admin_url('design'));
+        }
+    }
+    view_design($imgFields, $imgValues, $errors);
+    break;
+
 case 'users':
     $errors = [];
     if ($post && $a === 'add') {
@@ -429,7 +447,8 @@ function collect_fields(array $fields, array $existing, ?string $table, ?int $id
     }
 
     if ($table && array_key_exists('slug', $data)) {
-        $slug = slugify($data['slug'] !== '' ? $data['slug'] : (string)($data[$titleField] ?? ''));
+        $src = $data['slug'] !== '' ? $data['slug'] : (trim((string)($data[$titleField . '_en'] ?? '')) !== '' ? (string)$data[$titleField . '_en'] : (string)($data[$titleField] ?? ''));
+        $slug = slugify($src);
         $data['slug'] = unique_slug($table, $slug, $id);
     }
     return [$data, $errors];

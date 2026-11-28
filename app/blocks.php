@@ -272,16 +272,17 @@ function default_home_blocks(): array
 function ensure_home_page(): void
 {
     if (row('pages', ['is_home' => 1])) return;
-    insert_row('pages', ['title' => 'Home', 'slug' => 'home', 'blocks' => json_encode(default_home_blocks(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    insert_row('pages', ['title' => 'דף הבית', 'title_en' => 'Home', 'slug' => 'home', 'blocks' => json_encode(default_home_blocks(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         'is_home' => 1, 'published' => 1, 'in_nav' => 0]);
 }
 
-/** Blocks of a page in a language. Hebrew falls back to the English layout until it has its own. */
+/** Blocks of a page in a language. The Hebrew layout is the main one ("blocks");
+ *  English ("blocks_en") falls back to it until it has its own. */
 function page_blocks(array $page, ?string $lng = null): array
 {
     $lng ??= lang();
-    if ($lng !== 'en') {
-        $own = json_decode((string)($page['blocks_' . $lng] ?? ''), true);
+    if ($lng === 'en') {
+        $own = json_decode((string)($page['blocks_en'] ?? ''), true);
         if (is_array($own) && $own) return $own;
     }
     $b = json_decode((string)$page['blocks'], true);
@@ -290,8 +291,8 @@ function page_blocks(array $page, ?string $lng = null): array
 
 function page_has_own_blocks(array $page, string $lng): bool
 {
-    if ($lng === 'en') return true;
-    $own = json_decode((string)($page['blocks_' . $lng] ?? ''), true);
+    if ($lng === 'he') return true;
+    $own = json_decode((string)($page['blocks_en'] ?? ''), true);
     return is_array($own) && $own;
 }
 

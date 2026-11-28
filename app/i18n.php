@@ -5,8 +5,9 @@ declare(strict_types=1);
  * Two languages. The main language lives at / and the second one under /en (or /he).
  * Main language is Hebrew by default (setting "default_lang").
  * t('English text')      -> interface text in the current language
- * tr($row, 'title')      -> content field, using title_he in Hebrew when filled in
- * setting_t('about')     -> same for settings (about_he ...)
+ * tr($row, 'title')      -> content field. Content is written in Hebrew (title); the English
+ *                           version is title_en. Each language falls back to the other.
+ * setting_t('about')     -> same for settings (about / about_en)
  */
 
 const LANGS = ['en' => ['name' => 'English', 'dir' => 'ltr'], 'he' => ['name' => 'עברית', 'dir' => 'rtl']];
@@ -54,20 +55,18 @@ function t(string $text): string
 function tr(?array $row, string $field): string
 {
     if (!$row) return '';
-    if (lang() !== 'en') {
-        $v = (string)($row[$field . '_' . lang()] ?? '');
-        if (trim($v) !== '') return $v;
-    }
-    return (string)($row[$field] ?? '');
+    $he = (string)($row[$field] ?? '');
+    $en = (string)($row[$field . '_en'] ?? '');
+    if (lang() === 'en') return trim($en) !== '' ? $en : $he;
+    return trim($he) !== '' ? $he : $en;
 }
 
 function setting_t(string $key, string $default = ''): string
 {
-    if (lang() !== 'en') {
-        $v = setting($key . '_' . lang());
-        if (trim($v) !== '') return $v;
-    }
-    return setting($key, $default);
+    $he = setting($key);
+    $en = setting($key . '_en');
+    $v = lang() === 'en' ? (trim($en) !== '' ? $en : $he) : (trim($he) !== '' ? $he : $en);
+    return $v !== '' ? $v : $default;
 }
 
 /** Same route in another language (for the language switcher and hreflang). */

@@ -569,10 +569,10 @@
   $('#bd-search').addEventListener('input', renderPalette);
   var copyBtn = $('#bd-copy-en');
   if (copyBtn) copyBtn.addEventListener('click', function () {
-    if (!C.englishBlocks) return;
-    if (state.blocks.length && !confirm('העיצוב בעברית יוחלף בהעתק של העיצוב באנגלית. להמשיך? (אפשר לבטל עם ↶)')) return;
+    if (!C.mainBlocks) return;
+    if (state.blocks.length && !confirm('העמוד באנגלית יוחלף בהעתק של העמוד בעברית. להמשיך? (אפשר לבטל עם ↶)')) return;
     checkpoint();
-    state.blocks = C.englishBlocks.map(function (b) { var c = clone(b); c.id = uid(); return c; });
+    state.blocks = C.mainBlocks.map(function (b) { var c = clone(b); c.id = uid(); return c; });
     state.sel = null;
     afterStructural();
   });

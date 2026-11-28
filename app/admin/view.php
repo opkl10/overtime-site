@@ -6,7 +6,8 @@ function admin_head(string $title, string $active = ''): void
     $unread = count_rows('messages', ['is_read' => 0]);
     $nav = [
         'dashboard'   => 'לוח בקרה',
-        'pages'       => 'עמודים ועיצוב',
+        'design'      => 'עיצוב האתר',
+        'pages'       => 'עמודים',
         'games'       => 'משחקים',
         'posts'       => 'בלוג ועדכונים',
         'team'        => 'צוות',
@@ -140,7 +141,8 @@ function view_dashboard(): void
             <h2>פעולות מהירות</h2>
             <div class="quick">
                 <?php $homeId = (int)(row('pages', ['is_home' => 1])['id'] ?? 0); ?>
-                <a class="btn btn-primary" href="<?= e(admin_url('pages', ['a' => 'builder', 'id' => $homeId])) ?>">🎨 עיצוב דף הבית</a>
+                <a class="btn btn-primary" href="<?= e(admin_url('design')) ?>">🎨 עיצוב האתר</a>
+                <a class="btn" href="<?= e(admin_url('pages', ['a' => 'builder', 'id' => $homeId])) ?>">✏️ עריכת דף הבית</a>
                 <a class="btn" href="<?= e(admin_url('posts', ['a' => 'new'])) ?>">✍️ פוסט חדש בבלוג</a>
                 <a class="btn" href="<?= e(admin_url('games', ['a' => 'new'])) ?>">+ משחק חדש</a>
                 <a class="btn" href="<?= e(admin_url('jobs', ['a' => 'new'])) ?>">+ משרה חדשה</a>
@@ -199,7 +201,7 @@ function view_entity_list(string $s, array $ent, array $rows): void
                     <td><?php if ($k === $ent['title_field']): ?><a href="<?= e($editUrl) ?>"><strong><?= e($r[$k]) ?></strong></a><?php else: ?><?= cell($k, $r[$k] ?? '', $label === 'image' ? 'image' : 'text', $s) ?><?php endif; ?></td>
                 <?php endforeach; ?>
                 <td class="actions">
-                    <?php if (!empty($ent['builder'])): ?><a class="btn btn-primary btn-sm" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $r['id']])) ?>">עיצוב בעורך</a><?php endif; ?>
+                    <?php if (!empty($ent['builder'])): ?><a class="btn btn-primary btn-sm" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $r['id']])) ?>">עריכה בעורך</a><?php endif; ?>
                     <a href="<?= e($editUrl) ?>"><?= !empty($ent['builder']) ? 'הגדרות' : 'עריכה' ?></a>
                     <?php if ($ent['public'] !== null && !empty($r['slug'])): ?><a href="<?= e(url(!empty($r['is_home']) ? '' : $ent['public'] . $r['slug'])) ?>" target="_blank">צפייה</a><?php endif; ?>
                     <?php if (empty($r['is_home'])): ?><?= delete_button(admin_url($s, ['a' => 'delete', 'id' => $r['id']]), 'למחוק את "' . ($r[$ent['title_field']] ?? '') . '"?') ?><?php else: ?><span class="pill">דף הבית</span><?php endif; ?>
@@ -228,13 +230,13 @@ function view_entity_form(string $s, array $ent, ?array $row, array $errors): vo
     <div class="page-head">
         <h1><?= $isNew ? e($ent['singular']) . ' חדש' : e($row[$ent['title_field']] ?? '') ?></h1>
         <div>
-            <?php if (!$isNew && !empty($ent['builder'])): ?><a class="btn btn-primary" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $row['id']])) ?>">עיצוב בעורך</a><?php endif; ?>
+            <?php if (!$isNew && !empty($ent['builder'])): ?><a class="btn btn-primary" href="<?= e(admin_url($s, ['a' => 'builder', 'id' => $row['id']])) ?>">עריכה בעורך</a><?php endif; ?>
             <?php if (!$isNew && $ent['public'] && !empty($row['slug'])): ?><a class="btn" href="<?= e(url($ent['public'] . $row['slug'])) ?>" target="_blank">צפייה באתר ↗</a><?php endif; ?>
             <a class="btn" href="<?= e(admin_url($s)) ?>">← חזרה לרשימה</a>
         </div>
     </div>
     <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
-    <p class="muted small">💡 השדות הרגילים הם הגרסה <strong>באנגלית</strong>. את הטקסטים <strong>בעברית</strong> כותבים בקבוצה "עברית" למטה. שדה עברית שנשאר ריק יוצג בעברית מתוך השדה באנגלית.</p>
+    <p class="muted small">💡 כותבים בעברית בשדות הרגילים. את הגרסה <strong>באנגלית</strong> (לא חובה) כותבים בקבוצה "English" למטה. שדה באנגלית שנשאר ריק יוצג מתוך הטקסט בעברית.</p>
     <form method="post" enctype="multipart/form-data" action="<?= e(admin_url($s, $isNew ? ['a' => 'new'] : ['a' => 'edit', 'id' => $row['id']])) ?>" class="edit-form">
         <?= csrf_field() ?>
         <?php render_fields($ent['fields'], $row ?? [], $errors); ?>
@@ -279,7 +281,7 @@ function render_field(array $f, $value, ?string $error): void
                 echo '<textarea id="' . e($id) . '" name="' . e($n) . '" rows="' . (int)($f['rows'] ?? 4) . '"' . $req . '>' . e($value) . '</textarea>';
                 break;
             case 'richtext':
-                $rdir = $f['dir'] ?? (str_ends_with($n, '_he') ? 'rtl' : 'ltr');
+                $rdir = $f['dir'] ?? (str_ends_with($n, '_en') ? 'ltr' : 'rtl');
                 echo '<textarea class="rte-source" id="' . e($id) . '" name="' . e($n) . '" dir="' . e($rdir) . '">' . e(to_editor_html($value)) . '</textarea>';
                 break;
             case 'markdown':
@@ -472,6 +474,77 @@ function view_update(string $error): void
         <button class="btn btn-primary">עדכון</button>
     </form>
     </div>
+    <?php
+    admin_foot();
+}
+
+function view_design(array $imgFields, array $imgValues, array $errors): void
+{
+    admin_head('עיצוב האתר', 'design');
+    $opts = design_options();
+    $cur = design_current();
+    $groups = [];
+    foreach ($opts as $k => $o) $groups[$o['group']][$k] = $o;
+    $firstGame = row('games', ['published' => 1], 'sort_order, id DESC');
+    $firstPost = row('posts', ['published' => 1], 'published_at DESC, id DESC');
+    $previews = array_filter([
+        'דף הבית' => url(), 'משחקים' => url('games'),
+        'עמוד משחק' => $firstGame ? url('games/' . $firstGame['slug']) : null,
+        'חדשות' => url('news'), 'פוסט' => $firstPost ? url('news/' . $firstPost['slug']) : null,
+        'צוות' => url('team'), 'צור קשר' => url('contact'),
+    ]);
+    $js = [
+        'options' => $opts, 'keys' => array_keys($opts), 'schemes' => design_schemes(), 'fonts' => design_fonts(),
+        'classPrefixes' => ['hdr-', 'hdrs-', 'hd-', 'cards-', 'ftr-', 'scheme-', 'tone-'],
+    ];
+    ?>
+    <div class="page-head"><h1>עיצוב האתר</h1>
+        <div><span class="muted small">המבנה והמראה של כל האתר. את התוכן של כל עמוד עורכים ב"עמודים".</span></div></div>
+    <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
+    <div class="dz">
+        <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('design')) ?>" id="dz-form" class="dz-controls edit-form">
+            <?= csrf_field() ?>
+            <?php foreach ($groups as $g => $items): ?>
+                <fieldset class="card"><legend><?= e($g) ?></legend>
+                <?php foreach ($items as $k => $o): $v = $cur[$k]; ?>
+                    <div class="field">
+                    <?php if ($o['type'] === 'bool'): ?>
+                        <label class="check"><input type="hidden" name="<?= e($k) ?>" value="0"><input type="checkbox" name="<?= e($k) ?>" value="1"<?= $v === '1' ? ' checked' : '' ?>> <?= e($o['label']) ?></label>
+                    <?php elseif ($o['type'] === 'choice'): ?>
+                        <label><?= e($o['label']) ?></label>
+                        <div class="dz-chips">
+                            <?php foreach ($o['options'] as $ov => $ol): ?>
+                                <label class="dz-chip<?= $k === 'scheme' ? ' dz-swatch' : '' ?>"><input type="radio" name="<?= e($k) ?>" value="<?= e($ov) ?>"<?= $v === (string)$ov ? ' checked' : '' ?>>
+                                    <?php if ($k === 'scheme'): $sv = design_schemes()[$ov]['vars']; ?><span class="dz-dot" style="background:<?= e($sv['--bg']) ?>;border-color:<?= e($sv['--border']) ?>"></span><?php endif; ?>
+                                    <span><?= e($ol) ?></span></label>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php elseif ($o['type'] === 'font'): ?>
+                        <label for="dz_<?= e($k) ?>"><?= e($o['label']) ?></label>
+                        <select id="dz_<?= e($k) ?>" name="<?= e($k) ?>">
+                            <?php foreach ($o['options'] as $ov => $ol): ?><option value="<?= e($ov) ?>"<?= $v === $ov ? ' selected' : '' ?>><?= e($ol) ?></option><?php endforeach; ?>
+                        </select>
+                    <?php elseif ($o['type'] === 'color'): ?>
+                        <label for="dz_<?= e($k) ?>"><?= e($o['label']) ?></label>
+                        <input type="color" id="dz_<?= e($k) ?>" name="<?= e($k) ?>" value="<?= e($v) ?>">
+                    <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+                </fieldset>
+            <?php endforeach; ?>
+            <?php render_fields(array_map(fn($f) => $f + ['group' => 'לוגו ותמונות'], $imgFields), $imgValues, $errors); ?>
+            <div class="form-actions sticky"><button class="btn btn-primary">שמירת העיצוב</button><span class="muted small">התצוגה משמאל מתעדכנת מיד. האתר עצמו משתנה רק אחרי שמירה.</span></div>
+        </form>
+        <div class="dz-preview">
+            <div class="dz-preview-bar">
+                <select id="dz-page"><?php foreach ($previews as $label => $u): ?><option value="<?= e($u) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
+                <div class="dz-devices"><button type="button" class="btn btn-sm active" data-w="100%">🖥 מחשב</button><button type="button" class="btn btn-sm" data-w="390px">📱 נייד</button></div>
+            </div>
+            <div class="dz-frame-wrap"><iframe id="dz-frame" src="<?= e(url()) ?>" title="תצוגה מקדימה"></iframe></div>
+        </div>
+    </div>
+    <script>window.DESIGN = <?= json_encode($js, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
+    <script src="<?= e(asset('assets/js/design.js')) ?>"></script>
     <?php
     admin_foot();
 }
