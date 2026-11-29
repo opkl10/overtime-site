@@ -12,16 +12,22 @@
   var deviceW = 1366;
   var logoUrl = null, logoRemoved = false;
 
-  /* ---- fit the preview: real width, scaled to the available space ---- */
+  /* ---- preview size: real device width, scaled (fit) or zoomed ---- */
+  var sizer = document.getElementById('dz-sizer');
+  var zoomSel = document.getElementById('dz-zoom');
   function fit() {
     var sw = stage.clientWidth, sh = stage.clientHeight;
-    var scale = Math.min(1, sw / deviceW);
+    var z = zoomSel ? zoomSel.value : 'fit';
+    var scale = z === 'fit' ? Math.min(1, sw / deviceW) : +z;
     scaler.style.width = deviceW + 'px';
     scaler.style.height = (sh / scale) + 'px';
     scaler.style.transform = 'scale(' + scale + ')';
+    sizer.style.width = Math.max(sw, deviceW * scale) + 'px';
+    sizer.style.height = sh + 'px';
     scaler.style.left = Math.max(0, (sw - deviceW * scale) / 2) + 'px';
   }
   window.addEventListener('resize', fit);
+  if (zoomSel) zoomSel.addEventListener('change', fit);
   document.querySelectorAll('.dz-devices [data-w]').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.dz-devices [data-w]').forEach(function (x) { x.classList.toggle('active', x === b); });
@@ -29,6 +35,19 @@
       fit();
     });
   });
+
+  /* ---- full-screen mode: hide the admin menu, preview takes the screen (remembered) ---- */
+  var focusBtn = document.getElementById('dz-focus');
+  function setFocus(on) {
+    document.body.classList.toggle('dz-focus', on);
+    if (focusBtn) focusBtn.textContent = on ? '⤡ יציאה ממסך מלא' : '⤢ מסך מלא';
+    try { localStorage.setItem('dzFocus', on ? '1' : '0'); } catch (e) {}
+    setTimeout(fit, 30);
+  }
+  if (focusBtn) focusBtn.addEventListener('click', function () { setFocus(!document.body.classList.contains('dz-focus')); });
+  var savedFocus = '1';
+  try { savedFocus = localStorage.getItem('dzFocus') || '1'; } catch (e) {}
+  setFocus(savedFocus === '1');
 
   /* ---- read the form ---- */
   function values() {

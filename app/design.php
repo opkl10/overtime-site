@@ -60,6 +60,10 @@ function design_options(): array
         'logo_name'     => ['group' => 'לוגו', 'label' => 'להציג את שם הסטודיו ליד הלוגו', 'type' => 'bool', 'default' => '0', 'class_on' => 'logo-with-name'],
 
         'header_height' => ['group' => 'כותרת עליונה ותפריט', 'label' => 'גובה הכותרת העליונה', 'type' => 'range', 'default' => '68', 'min' => 52, 'max' => 180, 'step' => 2, 'unit' => 'px', 'cssvar' => '--header-h'],
+        'nav_size'      => ['group' => 'כותרת עליונה ותפריט', 'label' => 'גודל הטקסט בתפריט', 'type' => 'range', 'default' => '15', 'min' => 12, 'max' => 28, 'step' => 0.5, 'unit' => 'px', 'cssvar' => '--nav-fs'],
+        'nav_spacing'   => ['group' => 'כותרת עליונה ותפריט', 'label' => 'רווח בין פריטי התפריט', 'type' => 'range', 'default' => '14', 'min' => 2, 'max' => 40, 'step' => 1, 'unit' => 'px', 'cssvar' => '--nav-px'],
+        'nav_weight'    => ['group' => 'כותרת עליונה ותפריט', 'label' => 'עובי הטקסט בתפריט', 'type' => 'choice', 'default' => '600',
+                            'options' => ['400' => 'דק', '600' => 'רגיל', '800' => 'מודגש'], 'var' => ['--nav-fw' => ['400' => '400', '600' => '600', '800' => '800']]],
         'header_layout' => ['group' => 'כותרת עליונה ותפריט', 'label' => 'מבנה הכותרת', 'type' => 'choice', 'default' => 'start',
                             'options' => ['start' => 'לוגו בצד, תפריט בצד השני', 'split' => 'לוגו בצד, תפריט במרכז', 'center' => 'לוגו במרכז, תפריט מתחת', 'minimal' => 'לוגו + כפתור תפריט'], 'class' => 'hdr-'],
         'header_style'  => ['group' => 'כותרת עליונה ותפריט', 'label' => 'רקע הכותרת', 'type' => 'choice', 'default' => 'blur',

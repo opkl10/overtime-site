@@ -63,7 +63,7 @@ body { --hh: max(var(--header-h, 68px), calc(var(--logo-h, 40px) + 20px)); }   /
 .logo-with-name .brand img + .brand-name { display: inline; }
 .brand-mark { width: 12px; height: 12px; background: var(--accent); border-radius: 3px; }
 .site-nav { display: flex; gap: .3rem; }
-.site-nav a { text-decoration: none; padding: .5rem .9rem; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: .95rem; transition: color .15s, background .15s; }
+.site-nav a { text-decoration: none; padding: .5em var(--nav-px, .9rem); border-radius: 8px; color: var(--muted); font-weight: var(--nav-fw, 600); font-size: var(--nav-fs, .95rem); transition: color .15s, background .15s; }
 .site-nav a:hover, .site-nav a[aria-current] { color: var(--text); background: var(--hover); }
 .nav-toggle { display: none; background: none; border: 0; padding: .5rem; cursor: pointer; }
 .nav-toggle span { display: block; width: 22px; height: 2px; background: var(--text); margin: 5px 0; transition: transform .2s, opacity .2s; }
@@ -222,7 +222,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 @media (max-width: 760px) {
   .nav-toggle { display: block; }
   .site-nav { position: fixed; inset: var(--hh) 0 auto 0; flex-direction: column; background: var(--bg); padding: 1rem 1.25rem 1.5rem; border-bottom: 1px solid var(--border); transform: translateY(-120%); transition: transform .25s; z-index: -1; }
-  .site-nav a { padding: .9rem 1rem; font-size: 1.1rem; }
+  .site-nav a { padding: .9rem 1rem; font-size: max(1.05rem, var(--nav-fs, 1rem)); }
   .nav-open .site-nav { transform: none; }
   .nav-open .nav-toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
   .nav-open .nav-toggle span:nth-child(2) { opacity: 0; }
@@ -370,7 +370,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   .hdr-minimal .nav-toggle { display: block; }
   .hdr-minimal .site-nav { position: fixed; inset: var(--hh) 0 auto auto; width: min(360px, 100%); flex-direction: column; background: var(--bg); padding: 1rem 1.25rem 1.5rem; border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); transform: translateY(-140%); transition: transform .25s; z-index: -1; }
   [dir=rtl] .hdr-minimal .site-nav { inset: var(--hh) auto auto 0; }
-  .hdr-minimal .site-nav a { padding: .8rem 1rem; font-size: 1.05rem; }
+  .hdr-minimal .site-nav a { padding: .8rem 1rem; font-size: max(1.05rem, var(--nav-fs, 1rem)); }
   .hdr-minimal.nav-open .site-nav { transform: none; }
 }
 

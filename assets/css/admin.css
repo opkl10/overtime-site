@@ -222,3 +222,20 @@ textarea.md { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 .rte-area p.lead { font-size: 1.25em; }
 .content-block.nested { margin-inline-start: 2rem; border-inline-start: 3px solid color-mix(in srgb, var(--accent) 40%, var(--border)); }
 .content-cols-head { display: flex; align-items: center; gap: .5rem; margin: 1.4rem 0 .6rem; font-size: 1.05rem; }
+
+/* ===== Site design: full-screen mode ===== */
+.dz-sizer { position: relative; }
+.dz-stage { overflow: auto; }
+.dz-preview-bar #dz-zoom { width: auto; padding: .3rem .5rem; }
+body.dz-focus .sidebar { display: none; }
+body.dz-focus .admin { grid-template-columns: 1fr; }
+body.dz-focus .content { max-width: none; padding: 10px 14px 0; }
+body.dz-focus .content > .page-head { margin-bottom: .5rem; }
+body.dz-focus .content > .flash { margin-bottom: .5rem; }
+body.dz-focus .dz { grid-template-columns: 360px minmax(0, 1fr); gap: 12px; }
+body.dz-focus .dz-controls { max-height: calc(100vh - 80px); overflow-y: auto; padding-inline-end: 4px; }
+body.dz-focus .dz-preview { order: 0; position: sticky; top: 10px; }
+body.dz-focus .dz-stage { height: calc(100vh - 140px); }
+@media (max-width: 760px) { body.dz-focus .dz { grid-template-columns: 1fr; } body.dz-focus .dz-preview { order: -1; } body.dz-focus .dz-stage { height: 46vh; } }
+.dz-back { display: none; margin-inline-start: .6rem; }
+body.dz-focus .dz-back { display: inline-flex; }

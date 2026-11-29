@@ -603,7 +603,8 @@ function view_design(array $imgFields, array $imgValues, array $errors): void
     foreach ($imgFields as $f) { if ($f['name'] === 'logo') $logoField = $f; else $otherImages[] = $f; }
     ?>
     <div class="page-head"><h1>עיצוב האתר</h1>
-        <div><span class="muted small">המבנה והמראה של כל האתר. את התוכן של כל עמוד עורכים ב"עמודים".</span></div></div>
+        <div><span class="muted small">המבנה והמראה של כל האתר. את התוכן של כל עמוד עורכים ב"עמודים".</span>
+            <a class="btn btn-sm dz-back" href="<?= e(admin_url()) ?>">→ חזרה לניהול</a></div></div>
     <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
     <div class="dz">
         <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('design')) ?>" id="dz-form" class="dz-controls edit-form">
@@ -656,8 +657,15 @@ function view_design(array $imgFields, array $imgValues, array $errors): void
                     <button type="button" class="btn btn-sm" data-w="820">טאבלט</button>
                     <button type="button" class="btn btn-sm" data-w="390">📱 נייד</button>
                 </div>
+                <select id="dz-zoom" title="זום">
+                    <option value="fit">התאמה למסך</option>
+                    <option value="1">100%</option>
+                    <option value="0.75">75%</option>
+                    <option value="0.5">50%</option>
+                </select>
+                <button type="button" class="btn btn-sm" id="dz-focus" title="להסתיר את תפריט הניהול ולהגדיל את התצוגה">⤢ מסך מלא</button>
             </div>
-            <div class="dz-stage" id="dz-stage"><div class="dz-scaler" id="dz-scaler"><iframe id="dz-frame" src="<?= e(url()) ?>" title="תצוגה מקדימה"></iframe></div></div>
+            <div class="dz-stage" id="dz-stage"><div class="dz-sizer" id="dz-sizer"><div class="dz-scaler" id="dz-scaler"><iframe id="dz-frame" src="<?= e(url()) ?>" title="תצוגה מקדימה"></iframe></div></div></div>
         </div>
     </div>
     <script>window.DESIGN = <?= json_encode($js, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
