@@ -41,7 +41,7 @@ $design = design_render();
     <div class="container nav-inner">
         <a class="brand" href="<?= e(url()) ?>">
             <?php if (setting('logo')): ?>
-                <img src="<?= e(asset(setting('logo'))) ?>" alt="<?= e($studio) ?>">
+                <img src="<?= e(asset(setting('logo'))) ?>" alt="<?= e($studio) ?>"><span class="brand-name"><?= e($studio) ?></span>
             <?php else: ?>
                 <span class="brand-mark" aria-hidden="true"></span><span><?= e($studio) ?></span>
             <?php endif; ?>

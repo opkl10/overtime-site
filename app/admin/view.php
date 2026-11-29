@@ -585,6 +585,7 @@ function view_design(array $imgFields, array $imgValues, array $errors): void
     $cur = design_current();
     $groups = [];
     foreach ($opts as $k => $o) $groups[$o['group']][$k] = $o;
+    $order = ['לוגו', 'צבעים', 'טיפוגרפיה', 'כותרת עליונה ותפריט', 'מבנה ופריסה', 'כותרת תחתונה'];
     $firstGame = row('games', ['published' => 1], 'sort_order, id DESC');
     $firstPost = row('posts', ['published' => 1], 'published_at DESC, id DESC');
     $previews = array_filter([
@@ -595,8 +596,11 @@ function view_design(array $imgFields, array $imgValues, array $errors): void
     ]);
     $js = [
         'options' => $opts, 'keys' => array_keys($opts), 'schemes' => design_schemes(), 'fonts' => design_fonts(),
-        'classPrefixes' => ['hdr-', 'hdrs-', 'hd-', 'cards-', 'ftr-', 'scheme-', 'tone-'],
+        'classPrefixes' => ['hdr-', 'hdrs-', 'hd-', 'cards-', 'ftr-', 'scheme-', 'tone-', 'logo-with-name'],
+        'studio' => setting_t('studio_name', 'Studio'),
     ];
+    $logoField = null; $otherImages = [];
+    foreach ($imgFields as $f) { if ($f['name'] === 'logo') $logoField = $f; else $otherImages[] = $f; }
     ?>
     <div class="page-head"><h1>עיצוב האתר</h1>
         <div><span class="muted small">המבנה והמראה של כל האתר. את התוכן של כל עמוד עורכים ב"עמודים".</span></div></div>
@@ -604,12 +608,21 @@ function view_design(array $imgFields, array $imgValues, array $errors): void
     <div class="dz">
         <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('design')) ?>" id="dz-form" class="dz-controls edit-form">
             <?= csrf_field() ?>
-            <?php foreach ($groups as $g => $items): ?>
+            <?php foreach ($order as $g): if (empty($groups[$g])) continue; ?>
                 <fieldset class="card"><legend><?= e($g) ?></legend>
-                <?php foreach ($items as $k => $o): $v = $cur[$k]; ?>
+                <?php if ($g === 'לוגו' && $logoField) render_field($logoField, $imgValues['logo'] ?? '', $errors['logo'] ?? null); ?>
+                <?php foreach ($groups[$g] as $k => $o): $v = $cur[$k]; ?>
                     <div class="field">
                     <?php if ($o['type'] === 'bool'): ?>
                         <label class="check"><input type="hidden" name="<?= e($k) ?>" value="0"><input type="checkbox" name="<?= e($k) ?>" value="1"<?= $v === '1' ? ' checked' : '' ?>> <?= e($o['label']) ?></label>
+                    <?php elseif ($o['type'] === 'range'): ?>
+                        <label for="dz_<?= e($k) ?>"><?= e($o['label']) ?> <output class="dz-out" id="dz_<?= e($k) ?>_out"><?= e($v . ($o['unit'] === 'px' ? 'px' : '%')) ?></output></label>
+                        <div class="dz-range">
+                            <button type="button" class="dz-step" data-for="dz_<?= e($k) ?>" data-dir="-1" aria-label="הקטנה">−</button>
+                            <input type="range" id="dz_<?= e($k) ?>" name="<?= e($k) ?>" min="<?= e($o['min']) ?>" max="<?= e($o['max']) ?>" step="<?= e($o['step']) ?>" value="<?= e($v) ?>" data-unit="<?= e($o['unit']) ?>">
+                            <button type="button" class="dz-step" data-for="dz_<?= e($k) ?>" data-dir="1" aria-label="הגדלה">+</button>
+                            <button type="button" class="dz-reset" data-for="dz_<?= e($k) ?>" data-default="<?= e($o['default']) ?>" title="ברירת מחדל">↺</button>
+                        </div>
                     <?php elseif ($o['type'] === 'choice'): ?>
                         <label><?= e($o['label']) ?></label>
                         <div class="dz-chips">
@@ -632,15 +645,19 @@ function view_design(array $imgFields, array $imgValues, array $errors): void
                 <?php endforeach; ?>
                 </fieldset>
             <?php endforeach; ?>
-            <?php render_fields(array_map(fn($f) => $f + ['group' => 'לוגו ותמונות'], $imgFields), $imgValues, $errors); ?>
-            <div class="form-actions sticky"><button class="btn btn-primary">שמירת העיצוב</button><span class="muted small">התצוגה משמאל מתעדכנת מיד. האתר עצמו משתנה רק אחרי שמירה.</span></div>
+            <?php render_fields(array_map(fn($f) => $f + ['group' => 'תמונות נוספות'], $otherImages), $imgValues, $errors); ?>
+            <div class="form-actions sticky"><button class="btn btn-primary">שמירת העיצוב</button><span class="muted small">התצוגה מתעדכנת מיד. האתר עצמו משתנה רק אחרי שמירה.</span></div>
         </form>
         <div class="dz-preview">
             <div class="dz-preview-bar">
                 <select id="dz-page"><?php foreach ($previews as $label => $u): ?><option value="<?= e($u) ?>"><?= e($label) ?></option><?php endforeach; ?></select>
-                <div class="dz-devices"><button type="button" class="btn btn-sm active" data-w="100%">🖥 מחשב</button><button type="button" class="btn btn-sm" data-w="390px">📱 נייד</button></div>
+                <div class="dz-devices">
+                    <button type="button" class="btn btn-sm active" data-w="1366">🖥 מחשב</button>
+                    <button type="button" class="btn btn-sm" data-w="820">טאבלט</button>
+                    <button type="button" class="btn btn-sm" data-w="390">📱 נייד</button>
+                </div>
             </div>
-            <div class="dz-frame-wrap"><iframe id="dz-frame" src="<?= e(url()) ?>" title="תצוגה מקדימה"></iframe></div>
+            <div class="dz-stage" id="dz-stage"><div class="dz-scaler" id="dz-scaler"><iframe id="dz-frame" src="<?= e(url()) ?>" title="תצוגה מקדימה"></iframe></div></div>
         </div>
     </div>
     <script>window.DESIGN = <?= json_encode($js, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>

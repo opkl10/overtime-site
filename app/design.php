@@ -49,21 +49,27 @@ function design_options(): array
 
         'font_heading'  => ['group' => 'טיפוגרפיה', 'label' => 'גופן כותרות', 'type' => 'font', 'default' => 'system', 'options' => $fonts],
         'font_body'     => ['group' => 'טיפוגרפיה', 'label' => 'גופן טקסט', 'type' => 'font', 'default' => 'system', 'options' => $fonts],
-        'font_size'     => ['group' => 'טיפוגרפיה', 'label' => 'גודל טקסט', 'type' => 'choice', 'default' => 'm',
-                            'options' => ['s' => 'קטן', 'm' => 'רגיל', 'l' => 'גדול'], 'var' => ['--fs' => ['s' => '15px', 'm' => '16px', 'l' => '17.5px']]],
+        'font_size'     => ['group' => 'טיפוגרפיה', 'label' => 'גודל טקסט', 'type' => 'range', 'default' => '16', 'min' => 14, 'max' => 21, 'step' => 0.5, 'unit' => 'px',
+                            'cssvar' => '--fs', 'legacy' => ['s' => '15', 'm' => '16', 'l' => '17.5']],
+        'heading_scale' => ['group' => 'טיפוגרפיה', 'label' => 'גודל כותרות', 'type' => 'range', 'default' => '100', 'min' => 70, 'max' => 150, 'step' => 5, 'unit' => '%',
+                            'cssvar' => '--hscale'],
         'heading_case'  => ['group' => 'טיפוגרפיה', 'label' => 'כותרות באנגלית', 'type' => 'choice', 'default' => 'normal',
                             'options' => ['normal' => 'רגיל', 'upper' => 'אותיות גדולות'], 'class' => 'hd-'],
 
+        'logo_height'   => ['group' => 'לוגו', 'label' => 'גודל הלוגו', 'type' => 'range', 'default' => '40', 'min' => 20, 'max' => 160, 'step' => 2, 'unit' => 'px', 'cssvar' => '--logo-h'],
+        'logo_name'     => ['group' => 'לוגו', 'label' => 'להציג את שם הסטודיו ליד הלוגו', 'type' => 'bool', 'default' => '0', 'class_on' => 'logo-with-name'],
+
+        'header_height' => ['group' => 'כותרת עליונה ותפריט', 'label' => 'גובה הכותרת העליונה', 'type' => 'range', 'default' => '68', 'min' => 52, 'max' => 180, 'step' => 2, 'unit' => 'px', 'cssvar' => '--header-h'],
         'header_layout' => ['group' => 'כותרת עליונה ותפריט', 'label' => 'מבנה הכותרת', 'type' => 'choice', 'default' => 'start',
                             'options' => ['start' => 'לוגו בצד, תפריט בצד השני', 'split' => 'לוגו בצד, תפריט במרכז', 'center' => 'לוגו במרכז, תפריט מתחת', 'minimal' => 'לוגו + כפתור תפריט'], 'class' => 'hdr-'],
         'header_style'  => ['group' => 'כותרת עליונה ותפריט', 'label' => 'רקע הכותרת', 'type' => 'choice', 'default' => 'blur',
                             'options' => ['blur' => 'שקוף מעט', 'solid' => 'אטום'], 'class' => 'hdrs-'],
         'header_sticky' => ['group' => 'כותרת עליונה ותפריט', 'label' => 'הכותרת נשארת למעלה בגלילה', 'type' => 'bool', 'default' => '1', 'class_off' => 'hdr-static'],
 
-        'width'         => ['group' => 'מבנה ופריסה', 'label' => 'רוחב התוכן', 'type' => 'choice', 'default' => 'normal',
-                            'options' => ['narrow' => 'צר', 'normal' => 'רגיל', 'wide' => 'רחב'], 'var' => ['--container' => ['narrow' => '1080px', 'normal' => '1200px', 'wide' => '1400px']]],
-        'radius'        => ['group' => 'מבנה ופריסה', 'label' => 'פינות של כרטיסים ותמונות', 'type' => 'choice', 'default' => 'soft',
-                            'options' => ['sharp' => 'חדות', 'soft' => 'מעוגלות קלות', 'round' => 'מעוגלות'], 'var' => ['--radius' => ['sharp' => '0px', 'soft' => '14px', 'round' => '24px']]],
+        'width'         => ['group' => 'מבנה ופריסה', 'label' => 'רוחב התוכן', 'type' => 'range', 'default' => '1200', 'min' => 900, 'max' => 1700, 'step' => 20, 'unit' => 'px',
+                            'cssvar' => '--container', 'legacy' => ['narrow' => '1080', 'normal' => '1200', 'wide' => '1400']],
+        'radius'        => ['group' => 'מבנה ופריסה', 'label' => 'עיגול פינות (כרטיסים ותמונות)', 'type' => 'range', 'default' => '14', 'min' => 0, 'max' => 36, 'step' => 1, 'unit' => 'px',
+                            'cssvar' => '--radius', 'legacy' => ['sharp' => '0', 'soft' => '14', 'round' => '24']],
         'buttons'       => ['group' => 'מבנה ופריסה', 'label' => 'צורת כפתורים', 'type' => 'choice', 'default' => 'rounded',
                             'options' => ['square' => 'מרובעים', 'rounded' => 'מעוגלים', 'pill' => 'גלולה'], 'var' => ['--btn-radius' => ['square' => '3px', 'rounded' => '10px', 'pill' => '999px']]],
         'card_style'    => ['group' => 'מבנה ופריסה', 'label' => 'סגנון כרטיסים', 'type' => 'choice', 'default' => 'border',
@@ -83,6 +89,11 @@ function design_value(string $key): string
     $v = setting('design_' . $key, (string)$o['default']);
     if (in_array($o['type'], ['choice', 'font'], true) && !array_key_exists($v, $o['options'])) return (string)$o['default'];
     if ($o['type'] === 'bool') return $v === '1' ? '1' : '0';
+    if ($o['type'] === 'range') {
+        if (isset($o['legacy'][$v])) $v = $o['legacy'][$v];            // older saved choices (s/m/l, narrow/normal/wide...)
+        if (!is_numeric($v)) return (string)$o['default'];
+        return (string)max($o['min'], min($o['max'], (float)$v));
+    }
     return $v;
 }
 
@@ -103,7 +114,9 @@ function design_render(?array $d = null): array
         $v = $d[$k] ?? $o['default'];
         if (isset($o['class'])) $classes[] = $o['class'] . $v;
         if (isset($o['class_off']) && $v !== '1') $classes[] = $o['class_off'];
+        if (isset($o['class_on']) && $v === '1') $classes[] = $o['class_on'];
         foreach ($o['var'] ?? [] as $var => $map) if (isset($map[$v])) $vars[$var] = $map[$v];
+        if ($o['type'] === 'range' && is_numeric($v)) $vars[$o['cssvar']] = $o['unit'] === '%' ? ((float)$v / 100) : ((float)$v . $o['unit']);
     }
     $schemes = design_schemes();
     $scheme = $schemes[$d['scheme']] ?? $schemes['dark'];
@@ -138,6 +151,10 @@ function design_save(array $in): void
             continue;
         }
         if ($o['type'] === 'bool') { save_setting('design_' . $k, $v ? '1' : '0'); continue; }
+        if ($o['type'] === 'range') {
+            if (is_numeric($v)) save_setting('design_' . $k, (string)max($o['min'], min($o['max'], (float)$v)));
+            continue;
+        }
         if (is_string($v) && array_key_exists($v, $o['options'])) save_setting('design_' . $k, $v);
     }
 }
