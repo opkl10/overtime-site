@@ -96,6 +96,10 @@
     doc.body.className = keep.concat(classes).join(' ');
     Object.keys(vars).forEach(function (n) { doc.documentElement.style.setProperty(n, vars[n]); });
 
+    var faces = [fb.face, fh.face].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join('');
+    var st = doc.getElementById('dz-faces');
+    if (!st) { st = doc.createElement('style'); st.id = 'dz-faces'; doc.head.appendChild(st); }
+    if (st.textContent !== faces) st.textContent = faces;
     var fam = [fb.g, fh.g].filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     var link = doc.getElementById('dz-fonts');
     if (fam.length) {

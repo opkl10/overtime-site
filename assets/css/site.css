@@ -327,7 +327,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 /* ===== Language switch & right-to-left ===== */
 .site-nav a.lang-switch { border: 1px solid var(--border); margin-inline-start: .4rem; color: var(--text); }
 .site-nav a.lang-switch:hover { border-color: var(--accent); }
-[dir=rtl] body { font-family: system-ui, -apple-system, "Segoe UI", "Rubik", "Assistant", "Heebo", Arial, sans-serif; }
+[dir=rtl] body { font-family: var(--font); }
 [dir=rtl] .eyebrow, [dir=rtl] .badge, [dir=rtl] .tag, [dir=rtl] .footer-grid h4, [dir=rtl] .facts dt { letter-spacing: 0; }
 [dir=rtl] .skip { left: auto; right: -999px; }
 [dir=rtl] .skip:focus { right: 1rem; }

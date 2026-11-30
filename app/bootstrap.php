@@ -47,9 +47,12 @@ require ROOT . '/app/i18n.php';
 require ROOT . '/app/markdown.php';
 require ROOT . '/app/richtext.php';
 require ROOT . '/app/blocks.php';
+require ROOT . '/app/fonts.php';
 require ROOT . '/app/design.php';
+require ROOT . '/app/translate.php';
 require ROOT . '/app/updater.php';
 
 store_ready(); // creates /data with sample content on first visit
 ensure_home_page();
 register_shutdown_function('maybe_auto_update'); // daily update check, after the page is sent
+register_shutdown_function('translate_run_queue'); // automatic English translation, after the page is sent

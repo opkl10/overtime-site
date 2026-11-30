@@ -239,3 +239,15 @@ body.dz-focus .dz-stage { height: calc(100vh - 140px); }
 @media (max-width: 760px) { body.dz-focus .dz { grid-template-columns: 1fr; } body.dz-focus .dz-preview { order: -1; } body.dz-focus .dz-stage { height: 46vh; } }
 .dz-back { display: none; margin-inline-start: .6rem; }
 body.dz-focus .dz-back { display: inline-flex; }
+
+/* translation bar & fonts */
+.tr-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;margin-bottom:16px}
+.tr-bar form.inline{display:flex;gap:6px;flex-wrap:wrap}
+p.tr-bar{padding:0;margin:0 0 12px}
+.tr-list li{padding:3px 0}
+form.font-use{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.font-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.font-head h2{margin:0;font-size:1.6rem}
+.font-sample{font-size:1.25rem;margin:.4em 0}
+.font-card details{margin-top:12px}
+.font-card .font-del{margin-top:10px}

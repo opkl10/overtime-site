@@ -7,6 +7,7 @@ function admin_head(string $title, string $active = ''): void
     $nav = [
         'dashboard'   => 'לוח בקרה',
         'design'      => 'עיצוב האתר',
+        'fonts'       => 'גופנים',
         'pages'       => 'עמודים',
         'designer'    => 'בונה עמודים',
         'games'       => 'משחקים',
@@ -16,6 +17,7 @@ function admin_head(string $title, string $active = ''): void
         'messages'    => 'הודעות',
         'subscribers' => 'ניוזלטר',
         'settings'    => 'הגדרות האתר',
+        'translate'   => 'תרגום לאנגלית',
         'users'       => 'משתמשים',
         'update'      => 'עדכון מערכת',
     ];
@@ -258,7 +260,12 @@ function view_entity_form(string $s, array $ent, ?array $row, array $errors): vo
     <?php if (!$isNew && !empty($row['slug']) && $ent['public'] !== null): $pubUrl = absolute_url(url(!empty($row['is_home']) ? '' : $ent['public'] . $row['slug'])); ?>
         <p class="small">🔗 כתובת באתר: <a href="<?= e($pubUrl) ?>" target="_blank" dir="ltr"><?= e($pubUrl) ?></a> <span class="muted">(נבחרת אוטומטית)</span></p>
     <?php endif; ?>
+    <?php if (tr_auto()): ?>
+    <p class="muted small">💡 כותבים בעברית. הגרסה <strong>באנגלית</strong> נכתבת אוטומטית אחרי השמירה (בקבוצה "English" למטה). אפשר לתקן בה ידנית, והתיקון שלכם יישמר.</p>
+    <?php else: ?>
     <p class="muted small">💡 כותבים בעברית בשדות הרגילים. את הגרסה <strong>באנגלית</strong> (לא חובה) כותבים בקבוצה "English" למטה. שדה באנגלית שנשאר ריק יוצג מתוך הטקסט בעברית.</p>
+    <?php endif; ?>
+    <?php if (!$isNew) translate_bar($s, $row); ?>
     <?php if ($s === 'pages' && ($ent['page_mode'] ?? '') === 'builder'): ?>
         <div class="flash flash-success">🧩 זה עמוד מעוצב. את הטקסטים והתמונות עורכים ב<a href="<?= e(admin_url('pages', ['a' => 'content', 'id' => $row['id']])) ?>"><strong>עריכת תוכן</strong></a>, ואת הסידור והמראה ב<strong>בונה העמודים</strong>. כאן רק ההגדרות שלו.</div>
     <?php endif; ?>
@@ -447,6 +454,7 @@ function view_settings(array $fields, array $values, array $errors): void
     ?>
     <div class="page-head"><h1>הגדרות האתר</h1></div>
     <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
+    <?php translate_bar('settings', store_all('settings') + ['id' => 0]); ?>
     <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('settings')) ?>" class="edit-form">
         <?= csrf_field() ?>
         <?php render_fields($fields, $values, $errors); ?>
@@ -530,6 +538,7 @@ function view_page_content(array $page, string $lang, array $items, array $defs,
     </div>
     <p class="muted small">כאן עורכים רק את התוכן של העמוד: טקסטים, כפתורים, קישורים ותמונות, לפי הסדר שבו הם מופיעים בעמוד. את הסידור והמראה משנים בבונה העמודים.</p>
     <?php if ($lang === 'en' && !$hasOwnEn): ?><div class="flash flash-success">לעמוד עוד אין גרסה באנגלית. מה שמופיע כאן הוא התוכן בעברית: תרגמו ושמרו, ותיווצר גרסה באנגלית עם אותו עיצוב.</div><?php endif; ?>
+    <?php translate_bar('pages', $page); ?>
     <?php if ($errors): ?><div class="flash flash-error">יש שגיאות בטופס. בדקו את השדות המסומנים.</div><?php endif; ?>
     <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('pages', ['a' => 'content', 'id' => $page['id'], 'lang' => $lang])) ?>" class="edit-form content-form">
         <?= csrf_field() ?>
@@ -612,6 +621,7 @@ function view_design(array $imgFields, array $imgValues, array $errors): void
             <?php foreach ($order as $g): if (empty($groups[$g])) continue; ?>
                 <fieldset class="card"><legend><?= e($g) ?></legend>
                 <?php if ($g === 'לוגו' && $logoField) render_field($logoField, $imgValues['logo'] ?? '', $errors['logo'] ?? null); ?>
+                <?php if ($g === 'טיפוגרפיה'): ?><p class="small"><a href="<?= e(admin_url('fonts')) ?>">⬆ העלאת גופן משלכם</a> <span class="muted">· גופנים שהעליתם מופיעים ברשימות למטה</span></p><?php endif; ?>
                 <?php foreach ($groups[$g] as $k => $o): $v = $cur[$k]; ?>
                     <div class="field">
                     <?php if ($o['type'] === 'bool'): ?>
@@ -710,6 +720,193 @@ function view_users(array $users, array $errors): void
             </form>
         </div>
     </div>
+    <?php
+    admin_foot();
+}
+
+
+/** Translation status + "translate now" for one item (above its form). */
+function translate_bar(string $c, array $row): void
+{
+    if (!isset(translatable_fields()[$c])) return;
+    $back = $_SERVER['REQUEST_URI'] ?? admin_url();
+    if (tr_api_key() === '') {
+        echo '<p class="tr-bar muted small">🌐 רוצים שהאנגלית תיכתב לבד? <a href="' . e(admin_url('translate')) . '">מפעילים תרגום אוטומטי</a>.</p>';
+        return;
+    }
+    $st = tr_status($c, $row);
+    $meta = tr_meta($c, $row);
+    $label = match ($st) {
+        'queued' => '⏳ התרגום לאנגלית מתעדכן ברקע (רעננו בעוד רגע)',
+        'done'   => '✓ האנגלית מתורגמת ומעודכנת' . (!empty($meta['_at']) ? ' · ' . $meta['_at'] : ''),
+        default  => tr_auto() ? '🌐 יתורגם לאנגלית אוטומטית בשמירה' : '🌐 התרגום האוטומטי כבוי',
+    };
+    ?>
+    <div class="tr-bar card">
+        <span class="small"><?= e($label) ?></span>
+        <form method="post" action="<?= e(admin_url('translate', ['a' => 'run'])) ?>" class="inline" data-busy="מתרגם…">
+            <?= csrf_field() ?><input type="hidden" name="c" value="<?= e($c) ?>"><input type="hidden" name="id" value="<?= (int)($row['id'] ?? 0) ?>">
+            <input type="hidden" name="back" value="<?= e($back) ?>">
+            <button class="btn btn-sm" name="force" value="0" title="מתרגם רק מה שחסר או השתנה בעברית">🌐 לתרגם עכשיו</button>
+            <button class="btn btn-sm" name="force" value="1" data-confirm="לתרגם מחדש את כל הפריט? גם אנגלית שתיקנתם ידנית תוחלף." title="דורס גם אנגלית שנכתבה ידנית">↻ לתרגם הכול מחדש</button>
+        </form>
+    </div>
+    <?php
+}
+
+function view_fonts(): void
+{
+    admin_head('גופנים', 'fonts');
+    $fonts = custom_fonts();
+    $entries = custom_font_entries();
+    $cur = ['heading' => design_value('font_heading'), 'body' => design_value('font_body')];
+    ?>
+    <div class="page-head"><h1>גופנים</h1><a class="btn" href="<?= e(admin_url('design')) ?>">🎨 לעיצוב האתר</a></div>
+    <p class="muted small">מעלים קובץ גופן אחד או משפחה שלמה (רגיל, מודגש, נטוי…), ובוחרים אם הוא לכותרות, לטקסט או לשניהם. אפשר להחליף בכל רגע גם ב"עיצוב האתר".
+        מומלץ WOFF2 (הכי קל ומהיר). גם WOFF, TTF ו-OTF עובדים. ודאו שיש לכם רישיון לשימוש בגופן באתר.</p>
+    <?php if ($entries): ?><style><?= implode('', array_column($entries, 'face')) ?></style><?php endif; ?>
+    <div class="cols">
+        <div>
+        <?php if (!$fonts): ?><section class="card"><p class="muted">עוד לא הועלו גופנים. כרגע האתר משתמש בגופנים המובנים.</p></section><?php endif; ?>
+        <?php foreach ($fonts as $id => $f): $key = 'up:' . $id; $css = $entries[$key]['css'] ?? 'inherit'; ?>
+            <section class="card font-card">
+                <div class="font-head">
+                    <h2 style="font-family:<?= e($css) ?>"><?= e($f['name']) ?></h2>
+                    <?php if ($cur['heading'] === $key): ?><span class="pill">בכותרות</span><?php endif; ?>
+                    <?php if ($cur['body'] === $key): ?><span class="pill">בטקסט</span><?php endif; ?>
+                </div>
+                <p class="font-sample" style="font-family:<?= e($css) ?>">משחק חדש בדרך! A new game is coming · 0123456789</p>
+                <p class="font-sample" style="font-family:<?= e($css) ?>;font-weight:700">כותרת מודגשת · Bold headline</p>
+                <form method="post" action="<?= e(admin_url('fonts', ['a' => 'use'])) ?>" class="font-use">
+                    <?= csrf_field() ?><input type="hidden" name="font" value="<?= e($id) ?>">
+                    <span class="small">להשתמש באתר:</span>
+                    <button class="btn btn-sm" name="use" value="heading">לכותרות</button>
+                    <button class="btn btn-sm" name="use" value="body">לטקסט</button>
+                    <button class="btn btn-sm btn-primary" name="use" value="both">לשניהם</button>
+                </form>
+                <details>
+                    <summary class="small">קבצים במשפחה (<?= count($f['files']) ?>) · עובי ונטוי</summary>
+                    <form method="post" action="<?= e(admin_url('fonts', ['a' => 'files'])) ?>">
+                        <?= csrf_field() ?><input type="hidden" name="font" value="<?= e($id) ?>">
+                        <div class="field"><label>שם המשפחה</label><input name="name" value="<?= e($f['name']) ?>"></div>
+                        <table class="table">
+                            <thead><tr><th>קובץ</th><th>עובי</th><th>נטוי</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($f['files'] as $i => $file): ?>
+                                <tr><td dir="ltr" class="ltr-cell small"><?= e($file['orig'] ?? basename($file['path'])) ?></td>
+                                    <td><select name="weight[<?= $i ?>]"><?php foreach (FONT_WEIGHTS as $w => $wl): ?><option value="<?= $w ?>"<?= (int)$file['weight'] === $w ? ' selected' : '' ?>><?= e($wl) ?></option><?php endforeach; ?></select></td>
+                                    <td><input type="checkbox" name="italic[<?= $i ?>]" value="1"<?= !empty($file['italic']) ? ' checked' : '' ?>></td></tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                        <div class="field"><label>גופן גיבוי (אם הקובץ לא נטען)</label>
+                            <select name="fallback"><option value="sans">בלי תגים (Sans)</option><option value="serif"<?= ($f['fallback'] ?? '') === 'serif' ? ' selected' : '' ?>>עם תגים (Serif)</option></select></div>
+                        <button class="btn btn-sm">שמירה</button>
+                    </form>
+                </details>
+                <form method="post" action="<?= e(admin_url('fonts', ['a' => 'delete'])) ?>" data-confirm="למחוק את הגופן <?= e($f['name']) ?>? מקומות שמשתמשים בו יחזרו לגופן המכשיר." class="font-del">
+                    <?= csrf_field() ?><input type="hidden" name="font" value="<?= e($id) ?>"><button class="linklike danger small">מחיקת הגופן</button>
+                </form>
+            </section>
+        <?php endforeach; ?>
+        </div>
+        <form method="post" enctype="multipart/form-data" action="<?= e(admin_url('fonts', ['a' => 'upload'])) ?>" class="card">
+            <h2>העלאת גופן</h2>
+            <?= csrf_field() ?>
+            <div class="field"><label>קבצי הגופן</label>
+                <input type="file" name="files[]" multiple required accept=".woff2,.woff,.ttf,.otf">
+                <p class="help">אפשר לבחור כמה קבצים יחד (למשל Regular, Bold ו-Italic של אותו גופן). העובי מזוהה לפי שם הקובץ, ואפשר לתקן אחר כך.</p></div>
+            <div class="field"><label>שם הגופן (לא חובה)</label><input name="name" placeholder="יזוהה משם הקובץ"></div>
+            <div class="field"><label>גופן גיבוי</label>
+                <select name="fallback"><option value="sans">בלי תגים (Sans)</option><option value="serif">עם תגים (Serif)</option></select></div>
+            <div class="field"><label>להשתמש בו מיד</label>
+                <select name="use"><option value="">עוד לא</option><option value="heading">לכותרות</option><option value="body">לטקסט</option><option value="both">לכותרות ולטקסט</option></select></div>
+            <button class="btn btn-primary">⬆ העלאה</button>
+        </form>
+    </div>
+    <?php
+    admin_foot();
+}
+
+function view_translate(): void
+{
+    admin_head('תרגום לאנגלית', 'translate');
+    $key = tr_api_key();
+    $err = setting('translate_last_error');
+    $items = tr_all_items();
+    ?>
+    <div class="page-head"><h1>תרגום אוטומטי לאנגלית</h1></div>
+    <p class="muted">כותבים רק בעברית. אחרי כל שמירה המערכת מזהה מה השתנה בעברית ומתרגמת לחלק האנגלי של האתר, עם הקשר:
+        היא יודעת מה הסטודיו, על איזה משחק מדובר ואיזה סוג תוכן זה, ושומרת על שמות ומונחים אחידים.
+        אנגלית שתיקנתם ידנית לא נדרסת.</p>
+    <?php if ($err): ?><div class="flash flash-error">התרגום האחרון נכשל: <?= e($err) ?></div><?php endif; ?>
+    <div class="cols">
+        <form method="post" action="<?= e(admin_url('translate')) ?>" class="card" autocomplete="off">
+            <h2>הגדרות</h2>
+            <?= csrf_field() ?>
+            <div class="field"><label>מפתח API של Claude</label>
+                <?php if ($key !== ''): ?><p class="small">✓ מפתח שמור (מסתיים ב-<span dir="ltr"><?= e(substr($key, -4)) ?></span>). להחלפה, הדביקו מפתח חדש.</p><?php endif; ?>
+                <input type="password" name="ai_api_key" dir="ltr" placeholder="sk-ant-..." autocomplete="new-password">
+                <p class="help">יוצרים מפתח באתר <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener" dir="ltr">platform.claude.com</a> (צריך חשבון עם יתרה; תרגום של פוסט עולה בערך סנטים בודדים).
+                    המפתח נשמר בשרת שלכם בלבד, בתיקייה שחסומה לגישה מבחוץ.</p>
+                <?php if ($key !== ''): ?><label class="check small"><input type="checkbox" name="remove_key" value="1"> למחוק את המפתח השמור</label><?php endif; ?>
+            </div>
+            <div class="field"><label class="check"><input type="checkbox" name="translate_auto" value="1"<?= setting('translate_auto', '1') === '1' ? ' checked' : '' ?>> לתרגם אוטומטית בכל שמירה</label></div>
+            <div class="field"><label>הנחיות לתרגום (לא חובה)</label>
+                <textarea name="translate_notes" rows="5" placeholder="למשל: את שם הסטודיו לא מתרגמים. &quot;אימה פסיכולוגית&quot; = psychological horror. לפנות לקוראים בגוף שני, בטון קליל."><?= e(setting('translate_notes')) ?></textarea>
+                <p class="help">מילון מונחים, טון, שמות. ההנחיות נשלחות עם כל תרגום.</p></div>
+            <button class="btn btn-primary">שמירה</button>
+        </form>
+        <div>
+            <?php if ($key !== ''): ?>
+            <form method="post" action="<?= e(admin_url('translate', ['a' => 'test'])) ?>" class="card" data-busy="בודק…">
+                <?= csrf_field() ?><h2>בדיקת חיבור</h2>
+                <p class="muted small">מתרגם משפט אחד לדוגמה.</p>
+                <button class="btn">🔌 בדיקה</button>
+            </form>
+            <section class="card" id="tr-all" data-url="<?= e(admin_url('translate', ['a' => 'run'])) ?>" data-csrf="<?= e(csrf_token()) ?>">
+                <h2>תרגום כל התוכן הקיים</h2>
+                <p class="muted small">עובר על כל העמודים, המשחקים, הפוסטים, הצוות והמשרות (<?= count($items) ?> פריטים) ומתרגם את מה שחסר או השתנה. אפשר להשאיר את העמוד פתוח עד הסוף.</p>
+                <label class="check small"><input type="checkbox" id="tr-force"> לתרגם הכול מחדש (גם אנגלית שנכתבה ידנית תוחלף)</label>
+                <p><button type="button" class="btn btn-primary" id="tr-go">🌐 להתחיל</button></p>
+                <ol class="tr-list small">
+                    <?php foreach ($items as [$c, $id, $label]): ?><li data-c="<?= e($c) ?>" data-id="<?= (int)$id ?>"><?= e($label) ?> <span class="tr-st muted"></span></li><?php endforeach; ?>
+                </ol>
+            </section>
+            <?php else: ?>
+            <section class="card"><h2>איך מתחילים</h2>
+                <ol class="small"><li>נכנסים ל-<span dir="ltr">platform.claude.com</span>, נרשמים ומוסיפים יתרה.</li>
+                    <li>ב-API Keys יוצרים מפתח חדש ומעתיקים אותו.</li>
+                    <li>מדביקים כאן בשדה "מפתח API" ושומרים.</li>
+                    <li>לוחצים "תרגום כל התוכן הקיים". מעכשיו כל שמירה מתורגמת לבד.</li></ol></section>
+            <?php endif; ?>
+        </div>
+    </div>
+    <script>
+    (function () {
+      var box = document.getElementById('tr-all'); if (!box) return;
+      var go = document.getElementById('tr-go');
+      go.addEventListener('click', async function () {
+        go.disabled = true;
+        var items = box.querySelectorAll('li'), done = 0, failed = 0;
+        for (var i = 0; i < items.length; i++) {
+          var li = items[i], st = li.querySelector('.tr-st');
+          st.textContent = '⏳ מתרגם…';
+          var fd = new FormData();
+          fd.append('_csrf', box.dataset.csrf); fd.append('c', li.dataset.c); fd.append('id', li.dataset.id);
+          if (document.getElementById('tr-force').checked) fd.append('force', '1');
+          try {
+            var r = await fetch(box.dataset.url, { method: 'POST', body: fd, credentials: 'same-origin' });
+            var j = await r.json();
+            if (j.ok) { st.textContent = j.fields ? '✓ תורגם (' + j.fields + ' שדות)' : '✓ כבר מעודכן'; done++; }
+            else { st.textContent = '✗ ' + j.error; failed++; if (/מפתח|יתרה|הרשאה/.test(j.error)) break; }
+          } catch (e) { st.textContent = '✗ שגיאת רשת'; failed++; }
+        }
+        go.disabled = false;
+        go.textContent = failed ? '↻ לנסות שוב' : '✓ הסתיים';
+      });
+    })();
+    </script>
     <?php
     admin_foot();
 }

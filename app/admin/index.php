@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Included by the root index.php for the /admin route.
 defined('ROOT') || exit;
 define('IN_ADMIN', true);
-require __DIR__ . '/entities.php';
+require_once __DIR__ . '/entities.php';
 require __DIR__ . '/view.php';
 
 header('X-Robots-Tag: noindex, nofollow');
@@ -113,6 +113,7 @@ if ($s === 'pages' && in_array($a, ['builder', 'preview', 'save'], true)) {
     if ($a === 'save') {
         header('Content-Type: application/json; charset=UTF-8');
         update_row('pages', $id, [$blocksField => json_encode($blocks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => date('Y-m-d H:i:s')]);
+        if ($blang === 'he') translate_queue_add('pages', $id);
         echo json_encode(['ok' => true, 'blocks' => $blocks]);
         exit;
     }
@@ -187,6 +188,7 @@ if (isset($entities[$s])) {
                 }
                 $blocks = sanitize_blocks($blocks);
                 update_row('pages', $id, [($clang === 'he' ? 'blocks' : 'blocks_en') => json_encode($blocks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'updated_at' => date('Y-m-d H:i:s')]);
+                if ($clang === 'he') translate_queue_add('pages', $id);
                 flash('success', 'התוכן נשמר.');
                 redirect(admin_url('pages', ['a' => 'content', 'id' => $id, 'lang' => $clang]));
             }
@@ -228,6 +230,7 @@ if (isset($entities[$s])) {
                 } else {
                     $id = insert_row($s, $data);
                 }
+                translate_queue_add($s, $id);
                 if ($s === 'games' && !empty($data['featured'])) {
                     update_rows('games', fn($r) => $r['id'] !== $id, ['featured' => 0]);
                 }
@@ -317,6 +320,7 @@ case 'settings':
         [$data, $errors] = collect_fields($fields, $current, null, null);
         if (!$errors) {
             foreach ($data as $k => $v) save_setting($k, (string)$v);
+            translate_queue_add('settings', 0);
             flash('success', 'ההגדרות נשמרו.');
             redirect(admin_url('settings'));
         }
@@ -359,6 +363,97 @@ case 'update':
         }
     }
     view_update($error);
+    break;
+
+case 'fonts':
+    if ($post) {
+        csrf_check();
+        $fid = (string)($_POST['font'] ?? '');
+        try {
+            if ($a === 'upload') {
+                $fid = add_custom_font((string)($_POST['name'] ?? ''), (string)($_POST['fallback'] ?? 'sans'), $_FILES['files'] ?? []);
+                $use = (string)($_POST['use'] ?? '');
+                foreach (['heading' => 'font_heading', 'body' => 'font_body'] as $u => $k) {
+                    if ($use === $u || $use === 'both') save_setting('design_' . $k, 'up:' . $fid);
+                }
+                flash('success', 'הגופן הועלה' . ($use ? ' ומופיע עכשיו באתר.' : '. בחרו איפה להשתמש בו.'));
+            } elseif ($a === 'use' && isset(custom_fonts()[$fid])) {
+                $use = (string)($_POST['use'] ?? '');
+                foreach (['heading' => 'font_heading', 'body' => 'font_body'] as $u => $k) {
+                    if ($use === $u || $use === 'both') save_setting('design_' . $k, 'up:' . $fid);
+                }
+                flash('success', 'הגופן הוגדר באתר.');
+            } elseif ($a === 'files' && isset(custom_fonts()[$fid])) {
+                $fonts = custom_fonts();
+                foreach ($fonts[$fid]['files'] as $i => &$file) {
+                    $w = (int)($_POST['weight'][$i] ?? 400);
+                    $file['weight'] = isset(FONT_WEIGHTS[$w]) ? $w : 400;
+                    $file['italic'] = !empty($_POST['italic'][$i]) ? 1 : 0;
+                }
+                unset($file);
+                $n = trim((string)($_POST['name'] ?? ''));
+                if ($n !== '') $fonts[$fid]['name'] = mb_substr($n, 0, 60);
+                $fonts[$fid]['fallback'] = ($_POST['fallback'] ?? '') === 'serif' ? 'serif' : 'sans';
+                save_custom_fonts($fonts);
+                flash('success', 'הגופן עודכן.');
+            } elseif ($a === 'delete') {
+                delete_custom_font($fid);
+                flash('success', 'הגופן נמחק. מקומות שהשתמשו בו חזרו לגופן המכשיר.');
+            }
+        } catch (RuntimeException $e) {
+            flash('error', $e->getMessage());
+        }
+        redirect(admin_url('fonts'));
+    }
+    view_fonts();
+    break;
+
+case 'translate':
+    if ($post) {
+        csrf_check();
+        if ($a === 'run') {                     // translate one item now (JSON, or back to a form)
+            $c = (string)($_POST['c'] ?? '');
+            $tid = (int)($_POST['id'] ?? 0);
+            $force = !empty($_POST['force']);
+            $back = (string)($_POST['back'] ?? '');
+            try {
+                if (tr_api_key() === '') throw new RuntimeException('צריך להגדיר מפתח API בעמוד "תרגום לאנגלית".');
+                if (!isset(translatable_fields()[$c])) throw new RuntimeException('פריט לא מוכר.');
+                $n = translate_item($c, $tid, $force);
+                $res = ['ok' => true, 'fields' => $n];
+                $msg = $n ? 'התרגום לאנגלית מוכן (' . $n . ' שדות). אפשר לבדוק ולתקן בקבוצה "English".' : 'האנגלית כבר מעודכנת. אין מה לתרגם.';
+            } catch (Throwable $e) {
+                $res = ['ok' => false, 'error' => $e->getMessage()];
+                $msg = $e->getMessage();
+            }
+            if ($back !== '' && str_starts_with($back, admin_url())) { flash($res['ok'] ? 'success' : 'error', $msg); redirect($back); }
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode($res, JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($a === 'test') {
+            try {
+                if (tr_api_key() === '') throw new RuntimeException('קודם שומרים מפתח API.');
+                $r = claude_translate(['x' => ['text' => 'ברוכים הבאים לאתר שלנו!', 'kind' => 'plain']], 'A test sentence.');
+                flash('success', 'החיבור עובד ✓ ("ברוכים הבאים לאתר שלנו!" → "' . $r['x'] . '")');
+            } catch (Throwable $e) {
+                flash('error', $e->getMessage());
+            }
+            redirect(admin_url('translate'));
+        }
+        // settings
+        $key = trim((string)($_POST['ai_api_key'] ?? ''));
+        if (!empty($_POST['remove_key'])) save_setting('ai_api_key', '');
+        elseif ($key !== '') {
+            if (!preg_match('/^sk-ant-[A-Za-z0-9_\-]{20,}$/', $key)) { flash('error', 'זה לא נראה כמו מפתח API של Claude (מתחיל ב-sk-ant-).'); redirect(admin_url('translate')); }
+            save_setting('ai_api_key', $key);
+        }
+        save_setting('translate_auto', !empty($_POST['translate_auto']) ? '1' : '0');
+        save_setting('translate_notes', mb_substr((string)($_POST['translate_notes'] ?? ''), 0, 3000));
+        flash('success', 'ההגדרות נשמרו.');
+        redirect(admin_url('translate'));
+    }
+    view_translate();
     break;
 
 case 'designer':

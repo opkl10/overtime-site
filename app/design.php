@@ -33,7 +33,7 @@ function design_fonts(): array
         'Karantina'        => ['label' => 'Karantina (כותרות, צר)', 'css' => '"Karantina", system-ui, sans-serif', 'g' => 'Karantina:wght@400;700'],
         'Frank Ruhl Libre' => ['label' => 'Frank Ruhl Libre (סריף)', 'css' => '"Frank Ruhl Libre", Georgia, serif', 'g' => 'Frank+Ruhl+Libre:wght@400;700;900'],
         'Alef'             => ['label' => 'Alef', 'css' => '"Alef", system-ui, sans-serif', 'g' => 'Alef:wght@400;700'],
-    ];
+    ] + custom_font_entries();
 }
 
 /**
@@ -134,12 +134,13 @@ function design_render(?array $d = null): array
     $fh = $fonts[$d['font_heading']] ?? $fonts['system'];
     $vars['--font'] = $fb['css'];
     $vars['--font-heading'] = $fh['css'];
+    $faces = implode('', array_unique(array_filter([$fb['face'] ?? '', $fh['face'] ?? ''])));
     $families = array_unique(array_filter([$fb['g'], $fh['g']]));
     $link = $families
         ? '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' . implode('&family=', $families) . '&display=swap">'
         : '';
 
-    $css = ':root{';
+    $css = $faces . ':root{';
     foreach ($vars as $k => $v) $css .= $k . ':' . $v . ';';
     $css .= '}';
     return ['classes' => implode(' ', $classes), 'css' => $css, 'font_link' => $link];
