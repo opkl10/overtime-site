@@ -66,7 +66,7 @@ function gh_error(array $r): string
     $msg = (string)($r['json']['message'] ?? '');
     return match (true) {
         $r['status'] === 0 => 'אין חיבור ל-GitHub (' . mb_substr($r['raw'], 0, 100) . ').',
-        $r['status'] === 401 => 'ה-Token של GitHub לא תקין או שפג תוקפו.',
+        $r['status'] === 401 => 'GitHub לא מכיר את ה-Token: ייתכן שהודבק רק חלק ממנו, שהוא נמחק או שפג תוקפו. צרו Token חדש והדביקו אותו שוב.',
         $r['status'] === 403 => 'ל-Token אין הרשאת כתיבה למאגר (צריך Contents: Read and write).' . ($msg ? ' (' . $msg . ')' : ''),
         $r['status'] === 404 => 'המאגר לא נמצא, או שה-Token לא מקבל גישה אליו.',
         $r['status'] === 422 => 'GitHub דחה את הבקשה: ' . $msg,

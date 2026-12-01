@@ -359,9 +359,17 @@ case 'cdkeys':
             $repo = preg_replace('#\.git$#', '', $repo);
             if ($repo !== '' && !preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repo)) { flash('error', 'המאגר צריך להיות בצורה owner/name, למשל opkl10/northgate-builds.'); redirect(admin_url('cdkeys')); }
             save_setting('gh_repo', $repo);
-            $tok = trim((string)($_POST['gh_token'] ?? ''));
+            $tok = preg_replace('/\s+/', '', (string)($_POST['gh_token'] ?? ''));
             if (!empty($_POST['gh_remove'])) save_setting('gh_token', '');
-            elseif ($tok !== '') save_setting('gh_token', $tok);
+            elseif ($tok !== '') {
+                // a GitHub token starts with github_pat_ (fine-grained) or ghp_ (classic); anything else is usually the browser filling in a saved password
+                if (!preg_match('/^(github_pat_[A-Za-z0-9_]{60,}|ghp_[A-Za-z0-9]{30,})$/', $tok)) {
+                    save_setting('gh_repo', $repo);
+                    flash('error', 'זה לא Token של GitHub: הוא צריך להתחיל ב-github_pat_ ולהיות ארוך (בערך 90 תווים). ייתכן שהדפדפן מילא כאן סיסמה שמורה, או שהודבק רק חלק. העתיקו את ה-Token שוב מ-GitHub והדביקו.');
+                    redirect(admin_url('cdkeys') . '#gh');
+                }
+                save_setting('gh_token', $tok);
+            }
             save_setting('gh_auto', !empty($_POST['gh_auto']) ? '1' : '0');
             save_setting('gh_builds_cache', '');
             $err = gh_connected() ? gh_test() : null;

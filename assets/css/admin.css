@@ -257,3 +257,4 @@ form.font-use{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .gh-up h3{margin:0 0 10px}
 .gh-bar{height:10px;border-radius:6px;background:#eef0f5;overflow:hidden;margin-top:12px}
 .gh-bar span{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+input.masked{-webkit-text-security:disc;text-security:disc;font-family:monospace}

@@ -1025,8 +1025,8 @@ function view_gh_builds(): void
                 <?= csrf_field() ?>
                 <div class="field"><label>מאגר</label><input name="gh_repo" dir="ltr" value="<?= e($repo) ?>" placeholder="opkl10/northgate-builds"></div>
                 <div class="field"><label>Token</label>
-                    <?php if (gh_token() !== ''): ?><p class="small">✓ שמור (מסתיים ב-<span dir="ltr"><?= e(substr(gh_token(), -4)) ?></span>). להחלפה, הדביקו חדש.</p><?php endif; ?>
-                    <input type="password" name="gh_token" dir="ltr" placeholder="github_pat_..." autocomplete="new-password">
+                    <?php if (gh_token() !== ''): ?><p class="small">✓ שמור: <span dir="ltr"><?= e(substr(gh_token(), 0, 11) . '…' . substr(gh_token(), -4)) ?></span> (<?= strlen(gh_token()) ?> תווים). להחלפה, הדביקו חדש.</p><?php endif; ?>
+                    <input type="text" name="gh_token" dir="ltr" placeholder="github_pat_..." autocomplete="off" spellcheck="false" data-lpignore="true" data-1p-ignore class="masked">
                     <?php if (gh_token() !== ''): ?><label class="check small"><input type="checkbox" name="gh_remove" value="1"> למחוק את ה-Token</label><?php endif; ?></div>
                 <div class="field"><label class="check"><input type="checkbox" name="gh_auto" value="1"<?= setting('gh_auto', '1') !== '0' ? ' checked' : '' ?>> כפתורי ההורדה מצביעים תמיד לגרסה האחרונה ב-GitHub</label>
                     <p class="help">גם גרסה שמעלים ישירות ל-GitHub (בלי האתר) תופיע תוך כמה דקות. שם הקובץ צריך לכלול mac, win או linux.</p></div>
