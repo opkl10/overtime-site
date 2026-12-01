@@ -310,6 +310,39 @@ case 'subscribers':
     view_subscribers(rows('subscribers', [], 'id DESC'));
     break;
 
+case 'cdkeys':
+    $fresh = [];
+    if ($post) {
+        csrf_check();
+        if ($a === 'create') {
+            $fresh = cdkey_create((int)($_POST['count'] ?? 1), trim((string)($_POST['label'] ?? '')));
+            flash('success', 'המפתחות נוצרו.');
+        } elseif ($a === 'revoke' && ($r = row_by_id('cdkeys', $id))) {
+            update_row('cdkeys', (int)$id, ['revoked' => (int)$r['revoked'] ? 0 : 1]);
+            flash('success', (int)$r['revoked'] ? 'המפתח הוחזר.' : 'המפתח בוטל.');
+            redirect(admin_url('cdkeys'));
+        } elseif ($a === 'reset') {
+            update_row('cdkeys', (int)$id, ['activations' => '[]']);
+            flash('success', 'ההפעלות אופסו.');
+            redirect(admin_url('cdkeys'));
+        } elseif ($a === 'downloads') {
+            foreach (CDKEY_PLATFORMS as $p => $l) {
+                $u = trim((string)($_POST['download_' . $p] ?? ''));
+                if ($u !== '' && !preg_match('#^https?://#i', $u)) { flash('error', 'קישור ההורדה ל-' . $l . ' צריך להתחיל ב-https://'); redirect(admin_url('cdkeys')); }
+                save_setting('download_' . $p, $u);
+                save_setting('download_' . $p . '_note', mb_substr(trim((string)($_POST['download_' . $p . '_note'] ?? '')), 0, 200));
+            }
+            flash('success', 'קישורי ההורדה נשמרו. הם מופיעים בעמוד של כל מפתח.');
+            redirect(admin_url('cdkeys'));
+        } elseif ($a === 'delete') {
+            delete_rows('cdkeys', ['id' => $id]);
+            flash('success', 'המפתח נמחק.');
+            redirect(admin_url('cdkeys'));
+        }
+    }
+    view_cdkeys(rows('cdkeys', [], 'id DESC'), $fresh);
+    break;
+
 case 'settings':
     $fields = admin_settings_fields();
     $current = [];

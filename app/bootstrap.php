@@ -51,6 +51,7 @@ require ROOT . '/app/fonts.php';
 require ROOT . '/app/design.php';
 require ROOT . '/app/translate.php';
 require ROOT . '/app/updater.php';
+require ROOT . '/app/cdkeys.php';
 
 store_ready(); // creates /data with sample content on first visit
 ensure_home_page();

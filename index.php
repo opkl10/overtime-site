@@ -305,6 +305,26 @@ case 'subscribe':
     }
     redirect_back(url(), '#newsletter');
 
+case 'api':
+    // The game launcher: activate / check a CD key (app/cdkeys.php).
+    if ($slug === 'activate' || $slug === 'check') cdkey_api($slug);
+    not_found();
+
+case 'key':
+    // The page you send someone: their key, how to use it.
+    $k = $slug ? row('cdkeys', ['token' => preg_replace('/[^a-f0-9]/', '', $slug)]) : null;
+    if (!$k || (int)$k['revoked']) not_found();
+    // /key/<token>?download=mac -> the build (only through a valid key page)
+    $dl = (string)($_GET['download'] ?? '');
+    if ($dl !== '' && isset(game_downloads()[$dl])) {
+        header('Cache-Control: no-store');
+        redirect(game_downloads()[$dl]['url']);
+    }
+    header('X-Robots-Tag: noindex');
+    render('cdkey', ['k' => $k, 'used' => count(cdkey_activations($k)), 'page_title' => 'Northgate',
+        'game' => row('games', ['published' => 1], 'featured DESC, sort_order, id DESC'), 'downloads' => game_downloads(), 'nav' => '']);
+    break;
+
 case 'feed.xml':
     $posts = rows('posts', ['published' => 1], 'published_at DESC, id DESC', 20);
     header('Content-Type: application/rss+xml; charset=UTF-8');

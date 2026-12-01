@@ -16,6 +16,7 @@ function admin_head(string $title, string $active = ''): void
         'jobs'        => 'משרות',
         'messages'    => 'הודעות',
         'subscribers' => 'ניוזלטר',
+        'cdkeys'      => 'מפתחות משחק',
         'settings'    => 'הגדרות האתר',
         'translate'   => 'תרגום לאנגלית',
         'users'       => 'משתמשים',
@@ -439,6 +440,69 @@ function view_subscribers(array $rows): void
         <?php foreach ($rows as $r): ?>
             <tr><td dir="ltr" class="ltr-cell"><?= e($r['email']) ?></td><td class="small"><?= e($r['source']) ?></td><td class="small"><?= e($r['created_at']) ?></td>
                 <td class="actions"><?= delete_button(admin_url('subscribers', ['a' => 'delete', 'id' => $r['id']]), 'להסיר את המנוי?', 'הסרה') ?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+    </div>
+    <?php
+    admin_foot();
+}
+
+function view_cdkeys(array $rows, array $fresh): void
+{
+    admin_head('מפתחות משחק', 'cdkeys');
+    ?>
+    <div class="page-head"><h1>מפתחות משחק (<?= count($rows) ?>)</h1></div>
+    <p class="muted">כל מפתח עובד על <?= CDKEY_SEATS ?> מחשבים: מי שמקבל אותו, ועוד חבר אחד שהוא מזמין. שולחים לאנשים את <b>קישור העמוד</b> של המפתח: שם הוא מופיע עם הוראות.</p>
+    <div class="card">
+        <form method="post" action="<?= e(admin_url('cdkeys', ['a' => 'create'])) ?>" class="row" style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end">
+            <?= csrf_field() ?>
+            <label style="flex:2;min-width:12rem">בשביל מי (לא חובה)<input type="text" name="label" maxlength="120" placeholder="למשל: דני, בודקי בטא"></label>
+            <label style="flex:1;min-width:6rem">כמה מפתחות<input type="number" name="count" value="1" min="1" max="200"></label>
+            <button class="btn btn-primary" type="submit">יצירת מפתחות</button>
+        </form>
+    </div>
+    <details class="card"<?= game_downloads() ? '' : ' open' ?>>
+        <summary><b>⬇ הורדת המשחק</b> <span class="muted small">· <?= game_downloads() ? 'מופיעה בעמוד של כל מפתח' : 'עדיין אין קישור' ?></span></summary>
+        <p class="muted small">קובץ המשחק גדול מדי לאחסון של האתר, אז שמים אותו בשירות אחסון (למשל GitHub Releases, Google Drive או Dropbox) ומדביקים כאן קישור הורדה ישיר.
+            כפתור ההורדה מופיע רק בעמוד של מפתח. הקישור עצמו לא סודי, אבל המשחק לא נפתח בלי מפתח תקין.</p>
+        <form method="post" action="<?= e(admin_url('cdkeys', ['a' => 'downloads'])) ?>">
+            <?= csrf_field() ?>
+            <?php foreach (CDKEY_PLATFORMS as $p => $l): ?>
+                <div class="field"><label><?= e($l) ?></label>
+                    <input type="url" name="download_<?= e($p) ?>" dir="ltr" value="<?= e(setting('download_' . $p)) ?>" placeholder="https://...">
+                    <input type="text" name="download_<?= e($p) ?>_note" value="<?= e(setting('download_' . $p . '_note')) ?>" placeholder="הערה קצרה (לא חובה), למשל: macOS 13 ומעלה, 1.6GB" style="margin-top:.35rem"></div>
+            <?php endforeach; ?>
+            <button class="btn btn-primary">שמירת קישורים</button>
+        </form>
+    </details>
+    <?php if ($fresh): ?>
+    <div class="flash flash-success">
+        <b>נוצרו <?= count($fresh) ?> מפתחות:</b>
+        <?php foreach ($fresh as $f): ?>
+            <div dir="ltr" style="font-family:ui-monospace,Menlo,monospace;margin-top:.35rem"><?= e($f['key']) ?> &nbsp; <a href="<?= e(absolute_url(url('key/' . $f['token']))) ?>" target="_blank"><?= e(absolute_url(url('key/' . $f['token']))) ?></a></div>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+    <div class="card no-pad">
+    <?php if (!$rows): ?><p class="empty muted">עדיין אין מפתחות.</p><?php else: ?>
+    <table class="table">
+        <thead><tr><th>מפתח</th><th>בשביל</th><th>הופעל</th><th>עמוד המפתח</th><th>נוצר</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($rows as $r): $acts = cdkey_activations($r); ?>
+            <tr<?= (int)$r['revoked'] ? ' style="opacity:.5"' : '' ?>>
+                <td dir="ltr" class="ltr-cell" style="font-family:ui-monospace,Menlo,monospace;white-space:nowrap"><?= e($r['key']) ?><?= (int)$r['revoked'] ? ' <span class="badge">בוטל</span>' : '' ?></td>
+                <td class="small"><?= e($r['label']) ?></td>
+                <td class="small" title="<?= e(implode("\n", array_map(fn($a) => ($a['at'] ?? '') . '  ' . ($a['ip'] ?? ''), $acts))) ?>"><?= count($acts) ?> / <?= (int)$r['seats'] ?></td>
+                <td class="small"><a href="<?= e(url('key/' . $r['token'])) ?>" target="_blank">פתיחה</a>
+                    · <a href="#" onclick="navigator.clipboard.writeText('<?= e(absolute_url(url('key/' . $r['token']))) ?>');this.textContent='הועתק';return false">העתקת קישור</a></td>
+                <td class="small"><?= e($r['created_at']) ?></td>
+                <td class="actions">
+                    <form method="post" action="<?= e(admin_url('cdkeys', ['a' => 'reset', 'id' => $r['id']])) ?>" style="display:inline"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" onclick="return confirm('לאפס את ההפעלות של המפתח? הוא יעבוד שוב על <?= (int)$r['seats'] ?> מחשבים חדשים.')">איפוס</button></form>
+                    <form method="post" action="<?= e(admin_url('cdkeys', ['a' => 'revoke', 'id' => $r['id']])) ?>" style="display:inline"><?= csrf_field() ?><button class="btn btn-ghost btn-sm"><?= (int)$r['revoked'] ? 'החזרה' : 'ביטול' ?></button></form>
+                    <?= delete_button(admin_url('cdkeys', ['a' => 'delete', 'id' => $r['id']]), 'למחוק את המפתח? מי שהפעיל אותו ייחסם בבדיקה הבאה.', 'מחיקה') ?>
+                </td></tr>
         <?php endforeach; ?>
         </tbody>
     </table>

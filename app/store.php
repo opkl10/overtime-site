@@ -45,6 +45,9 @@ function store_schema(string $c): array
         'subscribers' => ['email' => '', 'source' => '', 'created_at' => ''],
         'users' => ['username' => '', 'password_hash' => '', 'created_at' => ''],
         'login_attempts' => ['ip' => '', 'at' => 0],
+        // Game CD keys (app/cdkeys.php): who it's for, how many computers, who used it.
+        'cdkeys' => ['key' => '', 'label' => '', 'seats' => 2, 'token' => '', 'activations' => '[]', 'revoked' => 0, 'created_at' => ''],
+        'cdkey_attempts' => ['ip' => '', 'at' => 0],
         'settings' => [],
     ];
     return $s[$c] ?? [];
