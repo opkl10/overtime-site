@@ -150,7 +150,17 @@ const CDKEY_PLATFORMS = ['mac' => 'Mac', 'windows' => 'Windows', 'linux' => 'Lin
 function game_downloads(): array
 {
     $out = [];
+    // newest builds on GitHub first (when connected), then links typed in by hand
+    if (setting('gh_auto') === '1' && function_exists('gh_latest_builds')) {
+        foreach (gh_latest_builds() as $p => $b) {
+            if (!isset(CDKEY_PLATFORMS[$p])) continue;
+            $note = trim(setting('download_' . $p . '_note'));
+            $out[$p] = ['label' => CDKEY_PLATFORMS[$p], 'url' => $b['url'],
+                'note' => trim($b['version'] . ' · ' . human_size($b['size']) . ($note !== '' ? ' · ' . $note : ''), ' ·')];
+        }
+    }
     foreach (CDKEY_PLATFORMS as $p => $label) {
+        if (isset($out[$p])) continue;
         $u = trim(setting('download_' . $p));
         if ($u !== '' && preg_match('#^https?://#i', $u)) $out[$p] = ['label' => $label, 'url' => $u, 'note' => setting('download_' . $p . '_note')];
     }

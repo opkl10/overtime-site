@@ -52,6 +52,7 @@ require ROOT . '/app/design.php';
 require ROOT . '/app/translate.php';
 require ROOT . '/app/updater.php';
 require ROOT . '/app/cdkeys.php';
+require ROOT . '/app/gamebuilds.php';
 
 store_ready(); // creates /data with sample content on first visit
 ensure_home_page();

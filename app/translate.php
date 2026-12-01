@@ -367,6 +367,7 @@ function translate_queue_add(string $c, int $id): void
 function translate_run_queue(): void
 {
     if (!tr_auto() || !tr_queue()) return;
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request();
     elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
     ignore_user_abort(true);

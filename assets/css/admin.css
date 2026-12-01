@@ -251,3 +251,9 @@ form.font-use{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .font-sample{font-size:1.25rem;margin:.4em 0}
 .font-card details{margin-top:12px}
 .font-card .font-del{margin-top:10px}
+
+/* GitHub build upload */
+.gh-up{border-top:1px solid #e5e7ef;margin-top:16px;padding-top:12px}
+.gh-up h3{margin:0 0 10px}
+.gh-bar{height:10px;border-radius:6px;background:#eef0f5;overflow:hidden;margin-top:12px}
+.gh-bar span{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}

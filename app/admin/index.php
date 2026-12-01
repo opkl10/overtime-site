@@ -334,6 +334,40 @@ case 'cdkeys':
             }
             flash('success', 'קישורי ההורדה נשמרו. הם מופיעים בעמוד של כל מפתח.');
             redirect(admin_url('cdkeys'));
+        } elseif (in_array($a, ['gh_chunk', 'gh_push', 'gh_status'], true)) {
+            header('Content-Type: application/json; charset=UTF-8');
+            try {
+                if (!gh_connected()) throw new RuntimeException('קודם מחברים את GitHub.');
+                $uid = (string)($_POST['upload'] ?? '');
+                $res = match ($a) {
+                    'gh_chunk' => gh_receive_chunk($uid, (int)($_POST['index'] ?? -1), (int)($_POST['total'] ?? 0), (int)($_POST['size'] ?? 0),
+                        mb_substr((string)($_POST['name'] ?? 'game'), 0, 120), $_FILES['chunk'] ?? []),
+                    'gh_push' => (function () use ($uid) {
+                        gh_start_push($uid, (string)($_POST['platform'] ?? ''), (string)($_POST['version'] ?? ''), (string)($_POST['notes'] ?? ''));
+                        return ['ok' => true];
+                    })(),
+                    'gh_status' => ['ok' => true] + gh_status_read($uid),
+                };
+                echo json_encode($res, JSON_UNESCAPED_UNICODE);
+            } catch (Throwable $e) {
+                echo json_encode(['ok' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            }
+            exit;
+        } elseif ($a === 'gh_save') {
+            $repo = trim((string)($_POST['gh_repo'] ?? ''));
+            $repo = preg_replace('#^https?://github\.com/#i', '', rtrim($repo, '/'));
+            $repo = preg_replace('#\.git$#', '', $repo);
+            if ($repo !== '' && !preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repo)) { flash('error', 'המאגר צריך להיות בצורה owner/name, למשל opkl10/northgate-builds.'); redirect(admin_url('cdkeys')); }
+            save_setting('gh_repo', $repo);
+            $tok = trim((string)($_POST['gh_token'] ?? ''));
+            if (!empty($_POST['gh_remove'])) save_setting('gh_token', '');
+            elseif ($tok !== '') save_setting('gh_token', $tok);
+            save_setting('gh_auto', !empty($_POST['gh_auto']) ? '1' : '0');
+            save_setting('gh_builds_cache', '');
+            $err = gh_connected() ? gh_test() : null;
+            if ($err) flash('error', 'נשמר, אבל החיבור לא עובד: ' . $err);
+            else flash('success', gh_connected() ? 'GitHub מחובר ✓' : 'נשמר.');
+            redirect(admin_url('cdkeys'));
         } elseif ($a === 'delete') {
             delete_rows('cdkeys', ['id' => $id]);
             flash('success', 'המפתח נמחק.');

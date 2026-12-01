@@ -463,9 +463,10 @@ function view_cdkeys(array $rows, array $fresh): void
             <button class="btn btn-primary" type="submit">יצירת מפתחות</button>
         </form>
     </div>
-    <details class="card"<?= game_downloads() ? '' : ' open' ?>>
-        <summary><b>⬇ הורדת המשחק</b> <span class="muted small">· <?= game_downloads() ? 'מופיעה בעמוד של כל מפתח' : 'עדיין אין קישור' ?></span></summary>
-        <p class="muted small">קובץ המשחק גדול מדי לאחסון של האתר, אז שמים אותו בשירות אחסון (למשל GitHub Releases, Google Drive או Dropbox) ומדביקים כאן קישור הורדה ישיר.
+    <?php view_gh_builds(); ?>
+    <details class="card">
+        <summary><b>🔗 קישורי הורדה ידניים</b> <span class="muted small">· במקום GitHub, או למערכת שאין לה גרסה שם</span></summary>
+        <p class="muted small">אפשר גם להדביק קישור הורדה ישיר משירות אחר (Google Drive, Dropbox…). אם יש גרסה ב-GitHub לאותה מערכת, היא קודמת.
             כפתור ההורדה מופיע רק בעמוד של מפתח. הקישור עצמו לא סודי, אבל המשחק לא נפתח בלי מפתח תקין.</p>
         <form method="post" action="<?= e(admin_url('cdkeys', ['a' => 'downloads'])) ?>">
             <?= csrf_field() ?>
@@ -973,4 +974,110 @@ function view_translate(): void
     </script>
     <?php
     admin_foot();
+}
+
+
+/** GitHub connection + build upload (inside מפתחות משחק). */
+function view_gh_builds(): void
+{
+    $repo = gh_repo();
+    $connected = gh_connected();
+    $builds = $connected ? gh_latest_builds() : [];
+    ?>
+    <section class="card" id="gh">
+        <h2>⬇ קובץ המשחק (GitHub)</h2>
+        <?php if (!$connected): ?>
+            <p class="muted small">קובץ המשחק גדול מדי לאחסון של האתר, אז הוא נשמר ב-GitHub Releases (חינם, עד 2GB לקובץ). מחברים פעם אחת, ומכאן מעלים גרסאות. כפתור ההורדה בעמודי המפתחות מתעדכן לבד לגרסה האחרונה.</p>
+            <ol class="small">
+                <li>ב-GitHub יוצרים מאגר <b>ציבורי</b> לגרסאות המשחק (למשל <span dir="ltr">northgate-builds</span>), עם קובץ README.</li>
+                <li>ב-GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token. בוחרים רק את המאגר הזה, ובהרשאות <span dir="ltr">Contents: Read and write</span>.</li>
+                <li>מדביקים כאן את שם המאגר ואת ה-Token ושומרים.</li>
+            </ol>
+        <?php else: ?>
+            <p class="small">מחובר למאגר <a href="https://github.com/<?= e($repo) ?>/releases" target="_blank" rel="noopener" dir="ltr"><?= e($repo) ?></a>
+                <?= setting('gh_auto') === '1' ? '· כפתורי ההורדה מתעדכנים לגרסה האחרונה' : '· <b>עדכון אוטומטי של כפתורי ההורדה כבוי</b>' ?></p>
+            <?php if ($builds): ?>
+                <table class="table"><thead><tr><th>מערכת</th><th>גרסה אחרונה</th><th>קובץ</th><th>גודל</th></tr></thead><tbody>
+                <?php foreach ($builds as $p => $b): ?>
+                    <tr><td><?= e(CDKEY_PLATFORMS[$p] ?? $p) ?></td><td><?= e($b['version']) ?> <span class="muted small"><?= e($b['date']) ?></span></td>
+                        <td dir="ltr" class="ltr-cell small"><a href="<?= e($b['url']) ?>"><?= e($b['name']) ?></a></td><td class="small"><?= e(human_size($b['size'])) ?></td></tr>
+                <?php endforeach; ?>
+                </tbody></table>
+            <?php else: ?><p class="muted small">עוד אין גרסאות במאגר.</p><?php endif; ?>
+
+            <div class="gh-up" id="gh-up" data-chunk="<?= gh_chunk_size() ?>" data-csrf="<?= e(csrf_token()) ?>"
+                 data-chunk-url="<?= e(admin_url('cdkeys', ['a' => 'gh_chunk'])) ?>" data-push-url="<?= e(admin_url('cdkeys', ['a' => 'gh_push'])) ?>" data-status-url="<?= e(admin_url('cdkeys', ['a' => 'gh_status'])) ?>">
+                <h3>העלאת גרסה חדשה</h3>
+                <div class="field"><label>הקובץ (מומלץ ZIP, עד 2GB)</label><input type="file" id="gh-file"></div>
+                <div class="field"><label>מערכת הפעלה</label>
+                    <select id="gh-platform"><?php foreach (CDKEY_PLATFORMS as $p => $l): ?><option value="<?= e($p) ?>"><?= e($l) ?></option><?php endforeach; ?></select></div>
+                <div class="field"><label>מספר גרסה</label><input id="gh-version" dir="ltr" placeholder="למשל 1.0.2 (ריק = לפי התאריך)">
+                    <p class="help">אותו מספר גרסה ל-Mac ול-Windows שם את שניהם באותה גרסה.</p></div>
+                <div class="field"><label>מה חדש (לא חובה)</label><textarea id="gh-notes" rows="2"></textarea></div>
+                <button type="button" class="btn btn-primary" id="gh-go">⬆ העלאה ל-GitHub</button>
+                <div class="gh-progress" hidden><div class="gh-bar"><span></span></div><p class="small gh-msg"></p></div>
+                <p class="muted small">משאירים את העמוד פתוח עד שההעלאה מהמחשב מסתיימת. אחר כך האתר ממשיך לשלוח את הקובץ ל-GitHub לבד, גם אם סוגרים.</p>
+            </div>
+        <?php endif; ?>
+        <details<?= $connected ? '' : ' open' ?>>
+            <summary class="small">הגדרות חיבור</summary>
+            <form method="post" action="<?= e(admin_url('cdkeys', ['a' => 'gh_save'])) ?>" autocomplete="off">
+                <?= csrf_field() ?>
+                <div class="field"><label>מאגר</label><input name="gh_repo" dir="ltr" value="<?= e($repo) ?>" placeholder="opkl10/northgate-builds"></div>
+                <div class="field"><label>Token</label>
+                    <?php if (gh_token() !== ''): ?><p class="small">✓ שמור (מסתיים ב-<span dir="ltr"><?= e(substr(gh_token(), -4)) ?></span>). להחלפה, הדביקו חדש.</p><?php endif; ?>
+                    <input type="password" name="gh_token" dir="ltr" placeholder="github_pat_..." autocomplete="new-password">
+                    <?php if (gh_token() !== ''): ?><label class="check small"><input type="checkbox" name="gh_remove" value="1"> למחוק את ה-Token</label><?php endif; ?></div>
+                <div class="field"><label class="check"><input type="checkbox" name="gh_auto" value="1"<?= setting('gh_auto', '1') !== '0' ? ' checked' : '' ?>> כפתורי ההורדה מצביעים תמיד לגרסה האחרונה ב-GitHub</label>
+                    <p class="help">גם גרסה שמעלים ישירות ל-GitHub (בלי האתר) תופיע תוך כמה דקות. שם הקובץ צריך לכלול mac, win או linux.</p></div>
+                <button class="btn">שמירה ובדיקה</button>
+            </form>
+        </details>
+    </section>
+    <script>
+    (function () {
+      var box = document.getElementById('gh-up'); if (!box) return;
+      var go = document.getElementById('gh-go'), prog = box.querySelector('.gh-progress'), bar = box.querySelector('.gh-bar span'), msg = box.querySelector('.gh-msg');
+      function show(pct, text) { prog.hidden = false; bar.style.width = pct + '%'; msg.textContent = text; }
+      function post(url, data) {
+        var fd = new FormData(); fd.append('_csrf', box.dataset.csrf);
+        Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
+        return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); });
+      }
+      go.addEventListener('click', async function () {
+        var f = document.getElementById('gh-file').files[0];
+        if (!f) { alert('בחרו קובץ'); return; }
+        if (f.size > 2147483647) { alert('הקובץ גדול מ-2GB, המגבלה של GitHub. דחסו אותו (ZIP) או חלקו אותו.'); return; }
+        go.disabled = true;
+        var id = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        var size = +box.dataset.chunk, total = Math.max(1, Math.ceil(f.size / size));
+        try {
+          for (var i = 0; i < total; i++) {
+            var tries = 0, r;
+            while (true) {
+              try { r = await post(box.dataset.chunkUrl, { upload: id, index: i, total: total, size: f.size, name: f.name, chunk: f.slice(i * size, (i + 1) * size) }); }
+              catch (e) { r = { ok: false, error: 'שגיאת רשת', retry: true }; }
+              if (r.ok || !r.retry || ++tries > 4) break;
+              await new Promise(function (ok) { setTimeout(ok, 2000 * tries); });
+            }
+            if (!r.ok) throw new Error(r.error);
+            show(Math.round((i + 1) * 50 / total), 'מעלה מהמחשב לאתר… ' + Math.round((i + 1) * 100 / total) + '%');
+          }
+          var p = await post(box.dataset.pushUrl, { upload: id, platform: document.getElementById('gh-platform').value,
+            version: document.getElementById('gh-version').value, notes: document.getElementById('gh-notes').value });
+          if (!p.ok) throw new Error(p.error);
+          while (true) {
+            await new Promise(function (ok) { setTimeout(ok, 2500); });
+            var s = await post(box.dataset.statusUrl, { upload: id });
+            if (s.state === 'error') throw new Error(s.msg);
+            if (s.state === 'done') { show(100, '✓ הגרסה ' + s.version + ' עלתה ל-GitHub. כפתורי ההורדה כבר מצביעים אליה.'); setTimeout(function () { location.reload(); }, 2500); return; }
+            show(50 + Math.round((s.pct || 0) / 2), 'שולח מהאתר ל-GitHub… ' + (s.pct || 0) + '%');
+          }
+        } catch (e) {
+          show(0, '✗ ' + e.message); go.disabled = false;
+        }
+      });
+    })();
+    </script>
+    <?php
 }
